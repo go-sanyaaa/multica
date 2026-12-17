@@ -303,6 +303,7 @@ interface UpdaterAPI {
   getDownloadState: () => Promise<UpdaterDownloadState>;
   getPromptState: () => Promise<UpdatePromptState>;
   onPromptState: (callback: (state: UpdatePromptState) => void) => () => void;
+  markPromptShown: (version: string) => Promise<void>;
   dismissPrompt: (version: string) => Promise<void>;
   onDownloadState: (callback: (state: UpdaterDownloadState) => void) => () => void;
   onUpdateAvailable: (callback: (info: { version: string; releaseNotes?: string }) => void) => () => void;
