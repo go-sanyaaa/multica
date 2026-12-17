@@ -4,6 +4,25 @@ description: Comment Multica connecte les ordinateurs, détecte les outils de co
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
+
+## Ouvrir le répertoire d’une tâche dans un éditeur distant
+
+Sur la page du runtime, renseignez **Alias SSH de l’éditeur** avec un alias
+`Host` de votre `~/.ssh/config`, par exemple `dev-container`. Il doit se
+connecter directement au conteneur contenant le répertoire, pas seulement à
+l’hôte Docker. Configurez utilisateur, port, clés et relais dans SSH ; Multica
+ne crée pas l’accès et ne stocke pas les identifiants.
+
+Dans le menu de l’issue, choisissez **Ouvrir dans VS Code (SSH)** ou **Ouvrir
+dans Zed (SSH)**. Le runtime et le chemin viennent de la dernière exécution
+ayant un répertoire, pas du runtime actuel de l’agent. Après suppression d’un
+worktree temporaire, le répertoire durable signalé par le daemon est utilisé ;
+vérifiez la branche avant de le modifier.
+
+Installez VS Code avec Remote - SSH ou Zed et autorisez l’ouverture du lien.
+Desktop nécessite une version compatible. L’alias reste sur cet appareil,
+par compte, espace de travail et runtime ; il n’est ni partagé ni synchronisé.
+Effacez-le pour supprimer la configuration.
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { RuntimeOfflineDemo } from "@/components/demos/runtime-offline-demo";
 

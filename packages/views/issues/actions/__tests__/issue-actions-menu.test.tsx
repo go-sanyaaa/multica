@@ -8,6 +8,10 @@ import enCommon from "../../../locales/en/common.json";
 import enInbox from "../../../locales/en/inbox.json";
 import enIssues from "../../../locales/en/issues.json";
 import { useAssigneePicksStore } from "@multica/core/issues/stores/assignee-picks-store";
+import { runtimeEditorScope, useRuntimeEditorStore } from "@multica/core/runtimes";
+
+const openRemoteEditorMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock("../../../platform/open-remote-editor", () => ({ openRemoteEditor: openRemoteEditorMock }));
 
 const TEST_RESOURCES = { en: { common: enCommon, inbox: enInbox, issues: enIssues } };
 
@@ -533,6 +537,24 @@ describe("IssueActionsDropdown", () => {
         "Project directory path copied — work is on agent/j/abc12345",
       );
     });
+  });
+
+  it.each(["VS Code", "Zed"])("opens the latest run's runtime directory in %s", async (editor) => {
+    useRuntimeEditorStore.setState({ aliases: {
+      [runtimeEditorScope("user-1", "ws-1", "old-runtime")]: "wrong-box",
+      [runtimeEditorScope("user-1", "ws-1", "run-runtime")]: "dev-container",
+    } });
+    listTasksByIssueMock.mockResolvedValue([
+      { runtime_id: "old-runtime", status: "completed", created_at: "2026-08-17T10:00:00Z", work_dir: "/old" },
+      { runtime_id: "run-runtime", status: "running", created_at: "2026-08-18T10:00:00Z", work_dir: "/work/my project" },
+    ]);
+    render(wrap(<IssueActionsDropdown issue={mockIssue} trigger={<button data-testid="trigger">Menu</button>} />));
+    fireEvent.click(screen.getByTestId("trigger"));
+    await waitFor(() => expect(screen.getByText(`Open in ${editor} (SSH)`).closest('[role="menuitem"]')).not.toHaveAttribute("aria-disabled", "true"));
+    fireEvent.click(screen.getByText(`Open in ${editor} (SSH)`));
+    expect(openRemoteEditorMock).toHaveBeenCalledWith(editor === "Zed"
+      ? "zed://ssh/dev-container/work/my%20project"
+      : "vscode://vscode-remote/ssh-remote+dev-container/work/my%20project");
   });
 
   it("keeps a live task on its actual workdir", async () => {

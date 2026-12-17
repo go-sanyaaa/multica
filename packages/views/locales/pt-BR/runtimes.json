@@ -1,4 +1,9 @@
 {
+  "editor": {
+    "ssh_alias": "Alias SSH do editor",
+    "hint": "Alias Host do ~/.ssh/config deste computador, conectado diretamente ao contêiner. Salvo apenas neste dispositivo para sua conta. Requer SSH e VS Code Remote - SSH ou Zed.",
+    "invalid_alias": "Use letras, números, pontos, sublinhados e hífens, começando com uma letra ou número."
+  },
   "page": {
     "title": "Runtimes",
     "scope_mine": "Meus",

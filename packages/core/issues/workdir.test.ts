@@ -13,6 +13,7 @@ function task(
   durableWorkDir?: string,
 ) {
   return {
+    runtime_id: "runtime-1",
     status,
     created_at: createdAt,
     work_dir: workDir,
@@ -39,6 +40,7 @@ describe("resolveWorkdirCopyTarget", () => {
           ),
         ]),
       ).toEqual({
+        runtimeId: "runtime-1",
         path: "/Users/dev/project",
         relativePath: "project",
         branchName: "agent/j/abc12345",

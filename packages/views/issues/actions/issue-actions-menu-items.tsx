@@ -36,6 +36,9 @@ import { useIsGuest } from "@multica/core/permissions";
 import type { AgentTask, Issue } from "@multica/core/types";
 import { quickActionListOptions } from "@multica/core/quick-actions";
 import { resolveWorkdirCopyTarget } from "@multica/core/issues";
+import { useAuthStore } from "@multica/core/auth";
+import { remoteEditorUrl, runtimeEditorScope, useRuntimeEditorStore, type RemoteEditor } from "@multica/core/runtimes";
+import { openRemoteEditor } from "../../platform/open-remote-editor";
 import { todayDateOnly, addDaysDateOnly, formatDateOnly } from "@multica/core/issues/date";
 import { agentTaskSnapshotOptions } from "@multica/core/agents";
 import {
@@ -168,6 +171,17 @@ export function IssueActionsMenuItems({
     () => resolveWorkdirCopyTarget(tasks),
     [tasks],
   );
+  const userId = useAuthStore((s) => s.user?.id ?? "");
+  const editorScope = runtimeEditorScope(userId, wsId, workdirCopyTarget?.runtimeId ?? "");
+  const sshAlias = useRuntimeEditorStore((s) => s.aliases[editorScope] ?? "");
+  const openInEditor = (editor: RemoteEditor) => {
+    const url = workdirCopyTarget && remoteEditorUrl(editor, sshAlias, workdirCopyTarget.path);
+    if (!url) {
+      toast.error(t(($) => $.actions.configure_remote_editor));
+      return;
+    }
+    void openRemoteEditor(url).catch(() => toast.error(t(($) => $.actions.remote_editor_failed)));
+  };
 
   // Synchronous click handler — the awaited fetch in the previous version
   // dropped the browser's transient user activation, which made
@@ -462,12 +476,20 @@ export function IssueActionsMenuItems({
           {t(($) => $.actions.copy_identifier)}
         </P.Item>
       ) : (
+        <>
         <P.Item onClick={handleCopyWorkdirPath}>
           <FolderOpen className="h-3.5 w-3.5" />
           {workdirCopyTarget?.source === "durable_project_directory"
             ? t(($) => $.actions.copy_project_directory_path)
             : t(($) => $.actions.copy_workdir_path)}
         </P.Item>
+        {(["vscode", "zed"] as const).map((editor) => (
+          <P.Item key={editor} disabled={!workdirCopyTarget} onClick={() => openInEditor(editor)}>
+            <ExternalLink className="h-3.5 w-3.5" />
+            {t(($) => $.actions.open_remote_editor, { editor: editor === "vscode" ? "VS Code" : "Zed" })}
+          </P.Item>
+        ))}
+        </>
       )}
 
       {guest ? null : sidebar ? (

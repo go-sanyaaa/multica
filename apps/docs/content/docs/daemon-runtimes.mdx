@@ -11,6 +11,26 @@ Multica records and coordinates the work; connected computers execute it. The **
 
 ## Daemon vs runtime
 
+### Open a task directory in a remote editor
+
+On the runtime detail page, set **Editor SSH alias** to a `Host` alias from
+your computer's `~/.ssh/config` (for example, `dev-container`). The alias must
+connect directly to the environment containing the task directory, not just
+its Docker host. Configure the user, port, keys and jump hosts in SSH config;
+Multica does not establish SSH access or store credentials.
+
+In an issue's actions menu, choose **Open in VS Code (SSH)** or **Open in Zed
+(SSH)**. Multica uses the runtime of the latest run with a working directory,
+not the agent's current runtime. A finalized disposable worktree uses its
+daemon-reported durable project directory instead; check the run's branch
+before editing that directory.
+
+Install VS Code with Remote - SSH or Zed on your computer and allow the browser
+to open the editor link when prompted. Desktop requires a version with remote
+editor support. The alias is a personal preference saved on this device per
+account, workspace and runtime; it is not shared with teammates or synced to
+other devices. Clearing it disables the connection until configured again.
+
 - The **daemon** is the Multica background process running on one computer. It connects to the server, discovers local tools, claims runs, and reports results back.
 - A **runtime** represents one concrete execution environment available to a workspace. It corresponds to one computer plus one AI coding tool — or one custom runtime profile — on that computer.
 

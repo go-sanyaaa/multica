@@ -1,4 +1,9 @@
 {
+  "editor": {
+    "ssh_alias": "エディターのSSHエイリアス",
+    "hint": "このコンピューターの ~/.ssh/config にある、コンテナーに直接接続するHostエイリアス。このデバイスのアカウントにのみ保存されます。SSHアクセスとVS Code Remote - SSHまたはZedが必要です。",
+    "invalid_alias": "英数字で始まる、英数字・ドット・アンダースコア・ハイフンのみのSSHエイリアスを入力してください。"
+  },
   "page": {
     "title": "ランタイム",
     "scope_mine": "自分のもの",

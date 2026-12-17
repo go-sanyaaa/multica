@@ -1172,6 +1172,9 @@
     "updated_ago": "{{time}} 수정됨"
   },
   "actions": {
+    "open_remote_editor": "{{editor}}에서 열기 (SSH)",
+    "configure_remote_editor": "먼저 이 실행의 런타임 페이지에서 편집기 SSH 별칭을 설정하세요.",
+    "remote_editor_failed": "편집기를 열 수 없습니다. 설치 여부와 Multica Desktop 업데이트를 확인하세요.",
     "rename_issue": "태스크 이름 변경",
     "status": "상태",
     "priority": "우선순위",

@@ -4,6 +4,24 @@ description: Como o Multica conecta computadores, descobre ferramentas de códig
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
+
+## Abrir o diretório da tarefa em um editor remoto
+
+Na página do ambiente, defina **Alias SSH do editor** como um alias `Host` do
+`~/.ssh/config` deste computador, por exemplo `dev-container`. Ele deve acessar
+diretamente o contêiner que contém o diretório, não apenas o host Docker.
+Configure usuário, porta, chaves e saltos no SSH; o Multica não cria acesso nem
+armazena credenciais.
+
+No menu da issue, escolha **Abrir no VS Code (SSH)** ou **Abrir no Zed (SSH)**.
+O caminho e o ambiente vêm da execução mais recente com diretório, não do
+ambiente atual do agente. Após a remoção de um worktree temporário, usa-se o
+diretório permanente informado pelo daemon; confira a branch antes de editar.
+
+Instale VS Code com Remote - SSH ou Zed e permita a abertura do link. Desktop
+exige uma versão compatível. O alias é salvo apenas neste dispositivo, por
+conta, workspace e ambiente; não é compartilhado nem sincronizado. Limpe o
+campo para remover a configuração.
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { RuntimeOfflineDemo } from "@/components/demos/runtime-offline-demo";
 

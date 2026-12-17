@@ -1,4 +1,9 @@
 {
+  "editor": {
+    "ssh_alias": "编辑器 SSH 别名",
+    "hint": "本机 ~/.ssh/config 中直接连接运行时容器的 Host 别名。仅为你的账户保存在此设备上。需要 SSH 访问权限，以及 VS Code Remote - SSH 或 Zed。",
+    "invalid_alias": "请输入以字母或数字开头且仅包含英文字母、数字、点、下划线和连字符的 SSH 别名。"
+  },
   "page": {
     "title": "运行时",
     "scope_mine": "我的",

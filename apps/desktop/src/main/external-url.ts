@@ -1,4 +1,14 @@
 import { shell, type BrowserWindow } from "electron";
+import { isRemoteEditorUrl } from "@multica/core/runtimes/editor";
+
+// A separate, narrowly validated channel; the general external URL and
+// download handlers remain HTTP-only.
+export function openRemoteEditorSafely(url: string): Promise<void> {
+  if (typeof url !== "string" || !isRemoteEditorUrl(url)) {
+    return Promise.reject(new Error("Invalid remote editor URL"));
+  }
+  return shell.openExternal(url);
+}
 
 // True when the URL parses and uses http/https — the only schemes we let
 // reach `shell.openExternal`. Scheme comparison is safe because the WHATWG

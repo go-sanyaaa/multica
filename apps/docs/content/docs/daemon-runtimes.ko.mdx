@@ -4,6 +4,23 @@ description: Multica가 컴퓨터를 연결하고 AI 코딩 도구를 찾아 실
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
+
+## 원격 편집기에서 작업 디렉터리 열기
+
+런타임 상세 페이지에서 **편집기 SSH 별칭**에 이 컴퓨터의 `~/.ssh/config`에
+있는 `Host` 별칭(예: `dev-container`)을 설정합니다. Docker 호스트가 아니라
+작업 디렉터리가 있는 컨테이너로 직접 연결되어야 합니다. 사용자, 포트, 키,
+점프 호스트는 SSH 설정에서 구성합니다. Multica는 SSH 접근을 생성하거나
+인증 정보를 저장하지 않습니다.
+
+이슈 메뉴에서 **VS Code에서 열기 (SSH)** 또는 **Zed에서 열기 (SSH)** 를 선택합니다.
+에이전트의 현재 런타임이 아닌 디렉터리가 있는 최신 실행의 런타임을 사용합니다.
+임시 worktree가 삭제되면 데몬이 보고한 영구 디렉터리를 사용하므로 편집 전에
+브랜치를 확인하세요.
+
+VS Code와 Remote - SSH 또는 Zed를 설치하고 링크 열기를 허용하세요. Desktop은
+지원 버전이 필요합니다. 별칭은 계정, 워크스페이스, 런타임별로 이 기기에만
+저장되며 공유되거나 동기화되지 않습니다. 필드를 비우면 설정이 삭제됩니다.
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { RuntimeOfflineDemo } from "@/components/demos/runtime-offline-demo";
 

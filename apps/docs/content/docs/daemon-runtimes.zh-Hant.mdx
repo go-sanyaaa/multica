@@ -4,6 +4,21 @@ description: 瞭解 Multica 如何連線電腦、發現 AI 程式設計工具並
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
+
+## 在遠端編輯器中開啟任務目錄
+
+在執行環境詳情頁，將**編輯器 SSH 別名**設為本機 `~/.ssh/config` 中的
+`Host` 別名，例如 `dev-container`。它必須直接連線到包含任務目錄的容器，
+而不只是 Docker 主機。使用者、連接埠、金鑰和跳板機在 SSH 設定中配置；
+Multica 不會建立 SSH 存取，也不儲存憑證。
+
+在 issue 選單中選擇**在 VS Code 中開啟（SSH）**或**在 Zed 中開啟（SSH）**。
+使用的是具有目錄的最近一次執行所屬的執行環境，而非代理目前綁定的執行環境。
+暫存工作樹刪除後使用守護程式回報的持久專案目錄；編輯前請確認分支。
+
+本機需要安裝 VS Code 及 Remote - SSH 擴充套件，或 Zed，並允許瀏覽器開啟連結。
+桌面端需要支援此功能的版本。別名依帳戶、工作空間和執行環境僅儲存在此裝置上，
+不會分享給其他人或同步到其他裝置。清空欄位即可刪除設定。
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { RuntimeOfflineDemo } from "@/components/demos/runtime-offline-demo";
 

@@ -25,7 +25,7 @@ import { setupLocalDirectory } from "./local-directory";
 import { setupThemeFolder } from "./theme-folder";
 import { setupVoiceInput } from "./voice";
 import { configureLinuxFileDialogs } from "./linux-file-dialog";
-import { openExternalSafely, downloadURLSafely } from "./external-url";
+import { openExternalSafely, downloadURLSafely, openRemoteEditorSafely } from "./external-url";
 import { installContextMenu } from "./context-menu";
 import { devToolbarPreferencesPath, installDevToolbarToggle } from "./dev-toolbar-toggle";
 import { handleAppShortcut } from "./keyboard-shortcuts";
@@ -985,6 +985,9 @@ if (!gotTheLock) {
     // (the renderer itself runs sandboxed).
     ipcMain.handle("shell:openExternal", (_event, url: string) => {
       return openExternalSafely(url);
+    });
+    ipcMain.handle("shell:openRemoteEditor", (_event, url: string) => {
+      return openRemoteEditorSafely(url);
     });
 
     // IPC: initiate browser-based sign-in with a one-time CSRF nonce owned by

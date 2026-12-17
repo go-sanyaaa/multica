@@ -92,6 +92,7 @@ interface DesktopAPI {
   ) => () => void;
   /** Open a URL in the default browser. */
   openExternal: (url: string) => Promise<void>;
+  openRemoteEditor: (url: string) => Promise<void>;
   /** Initiate browser-based Desktop sign-in with a main-owned one-time nonce. */
   startBrowserLogin: () => Promise<
     { ok: true } | { ok: false; reason: "no_runtime_config" }

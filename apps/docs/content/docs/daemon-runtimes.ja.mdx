@@ -4,6 +4,24 @@ description: Multica がどのようにコンピュータを接続し、AI コ�
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
+
+## リモートエディターでタスクのディレクトリーを開く
+
+ランタイムの詳細ページで、**エディターのSSHエイリアス**に本機の
+`~/.ssh/config` の `Host` エイリアス（例：`dev-container`）を設定します。
+Dockerホストではなく、対象ディレクトリーのあるコンテナーに直接接続する
+必要があります。ユーザー、ポート、鍵、踏み台はSSH設定に記述してください。
+MulticaはSSHアクセスを作成せず、認証情報も保存しません。
+
+課題のメニューで **VS Codeで開く（SSH）** または **Zedで開く（SSH）** を選択します。
+エージェントの現在のランタイムではなく、ディレクトリーのある最新の実行の
+ランタイムを使用します。一時worktreeの削除後はデーモンが報告した永続
+ディレクトリーを開くため、編集前にブランチを確認してください。
+
+VS CodeとRemote - SSH拡張機能、またはZedをインストールし、リンクの起動を
+許可してください。Desktopには対応バージョンが必要です。エイリアスは
+アカウント、ワークスペース、ランタイムごとにこのデバイスだけに保存され、
+共有・同期されません。空にすると設定が削除されます。
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { RuntimeOfflineDemo } from "@/components/demos/runtime-offline-demo";
 

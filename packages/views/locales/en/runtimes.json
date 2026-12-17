@@ -1,4 +1,9 @@
 {
+  "editor": {
+    "ssh_alias": "Editor SSH alias",
+    "hint": "Host alias from this computer's ~/.ssh/config, pointing directly to the runtime container. Saved only on this device for your account. Requires SSH access and VS Code Remote - SSH or Zed.",
+    "invalid_alias": "Use an SSH Host alias containing only letters, numbers, dots, underscores and hyphens, starting with a letter or number."
+  },
   "page": {
     "title": "Runtimes",
     "scope_mine": "Mine",
