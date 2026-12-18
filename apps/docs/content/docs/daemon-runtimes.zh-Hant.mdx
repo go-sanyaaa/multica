@@ -7,6 +7,10 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 ## 在遠端編輯器中開啟任務目錄
 
+SSH 設定位於機器屬性中，由各工具共用。啟動 daemon 時可設定
+`MULTICA_EDITOR_SSH_ADDRESS=user@host:2222`。非空值會在註冊時重新套用；
+不設定變數則保留介面設定。個人別名優先。
+
 執行環境擁有者或管理員可設定共用 SSH 位址：`host`、`user@host`、`host:port`
 或 `user@host:port`。使用者和連接埠可省略。位址儲存在伺服器上，僅向有權使用
 執行環境的使用者顯示，個人別名優先。「開啟方式」子選單包含 Zed、VS Code

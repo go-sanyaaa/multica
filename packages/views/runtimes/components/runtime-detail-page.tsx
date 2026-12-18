@@ -72,6 +72,8 @@ import {
   useHealthLabel,
 } from "./shared";
 import { useT, useTimeAgo } from "../../i18n";
+import { RuntimeEditorField } from "./runtime-editor-field";
+import { RuntimeEditorAddressField } from "./runtime-editor-address-field";
 
 const LAYOUT_ID = "multica_runtime_detail_layout";
 
@@ -502,8 +504,12 @@ function MachineProperties({
     : null;
   const busy = machine.runningCount + machine.queuedCount > 0;
   const daemonShort = shortDaemonId(machine.daemonId);
+  const userId = useAuthStore((state) => state.user?.id);
+  const admin = members.some((member) => member.user_id === userId && (member.role === "owner" || member.role === "admin"));
+  const editorRuntime = machine.runtimes.find((runtime) => runtime.owner_id === userId) ?? machine.runtimes[0];
 
   return (
+    <>
     <ObjectPanelSection title={tLayout(($) => $.object_page.properties)}>
       <ObjectProperty label={t(($) => $.page.columns.status)}>
         <HealthIcon health={machine.health} />
@@ -557,6 +563,15 @@ function MachineProperties({
         </ObjectProperty>
       )}
     </ObjectPanelSection>
+    {editorRuntime && <>
+      <ObjectPanelSection title={t(($) => $.editor.ssh_alias)}>
+        <RuntimeEditorField runtimeId={machine.daemonId || editorRuntime.id} />
+      </ObjectPanelSection>
+      <ObjectPanelSection title={t(($) => $.editor.shared_address)}>
+        <RuntimeEditorAddressField runtime={editorRuntime} canEdit={admin || editorRuntime.owner_id === userId} />
+      </ObjectPanelSection>
+    </>}
+    </>
   );
 }
 

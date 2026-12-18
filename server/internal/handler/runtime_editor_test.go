@@ -55,3 +55,30 @@ func TestEditorSSHAddressPatch(t *testing.T) {
 		t.Fatal("address not cleared")
 	}
 }
+
+func TestEditorSSHAddressMachineFanout(t *testing.T) {
+	if testHandler == nil {
+		t.Skip("database not available")
+	}
+	runtimeID, ownerID, _ := runtimeVisibilityFixture(t)
+	var daemonID string
+	if err := testPool.QueryRow(t.Context(), `SELECT daemon_id FROM agent_runtime WHERE id=$1`, runtimeID).Scan(&daemonID); err != nil {
+		t.Fatal(err)
+	}
+	var siblingID string
+	if err := testPool.QueryRow(t.Context(), `INSERT INTO agent_runtime(workspace_id,daemon_id,name,runtime_mode,provider,status,device_info,metadata,owner_id) SELECT workspace_id,daemon_id,'SSH sibling',runtime_mode,'ssh-test-provider',status,device_info,metadata,owner_id FROM agent_runtime WHERE id=$1 RETURNING id`, runtimeID).Scan(&siblingID); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = testPool.Exec(t.Context(), `DELETE FROM agent_runtime WHERE id=$1`, siblingID) })
+	w := patchRuntimeCustomName(ownerID, runtimeID, map[string]any{"editor_ssh_address": "machine-host"})
+	if w.Code != http.StatusOK {
+		t.Fatalf("patch: %d %s", w.Code, w.Body.String())
+	}
+	var address string
+	if err := testPool.QueryRow(t.Context(), `SELECT editor_ssh_address FROM agent_runtime WHERE id=$1`, siblingID).Scan(&address); err != nil {
+		t.Fatal(err)
+	}
+	if address != "machine-host" {
+		t.Fatalf("sibling address: %q", address)
+	}
+}

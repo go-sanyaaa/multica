@@ -174,9 +174,10 @@ export function IssueActionsMenuItems({
     [tasks],
   );
   const userId = useAuthStore((s) => s.user?.id ?? "");
-  const editorScope = runtimeEditorScope(userId, wsId, workdirCopyTarget?.runtimeId ?? "");
-  const sshAlias = useRuntimeEditorStore((s) => s.aliases[editorScope] ?? "");
   const { data: runtimes } = useQuery({ ...runtimeListOptions(wsId), enabled: !sidebar && !guest });
+  const taskRuntime = runtimes?.find((runtime) => runtime.id === workdirCopyTarget?.runtimeId);
+  const editorScope = runtimeEditorScope(userId, wsId, taskRuntime?.daemon_id || workdirCopyTarget?.runtimeId || "");
+  const sshAlias = useRuntimeEditorStore((s) => s.aliases[editorScope] ?? s.aliases[runtimeEditorScope(userId, wsId, workdirCopyTarget?.runtimeId ?? "")] ?? "");
   const sshAddress = sshAlias || runtimes?.find((runtime) => runtime.id === workdirCopyTarget?.runtimeId)?.editor_ssh_address || "";
   const openInEditor = (editor: RemoteEditor) => {
     const url = workdirCopyTarget && remoteEditorUrl(editor, sshAddress, workdirCopyTarget.path);
@@ -421,17 +422,13 @@ export function IssueActionsMenuItems({
       {/* Leads the "do something with this issue itself" group: the only
           discoverable way to open an issue elsewhere for users who don't know
           modifier-click, so it sits above the copy actions. */}
-      <P.Item onClick={openInNewTab}>
-        <ExternalLink className="h-3.5 w-3.5" />
-        {t(($) => $.actions.open_in_new_tab)}
-      </P.Item>
       {openInNewWindow && (
         <P.Item onClick={openInNewWindow}>
           <AppWindow className="h-3.5 w-3.5" />
           {t(($) => $.actions.open_in_new_window)}
         </P.Item>
       )}
-      {((!sidebar && !guest) || openInDesktop) && <P.Sub>
+      <P.Sub>
         <P.SubTrigger><ExternalLink className="h-3.5 w-3.5" />{t(($) => $.actions.open_in)}</P.SubTrigger>
         <P.SubContent>
           {!sidebar && !guest && (["zed", "vscode"] as const).map((editor) => (
@@ -441,8 +438,9 @@ export function IssueActionsMenuItems({
             </P.Item>
           ))}
           {openInDesktop && <P.Item onClick={openInDesktop}><Monitor className="h-3.5 w-3.5" />{t(($) => $.web.open_in_desktop)}</P.Item>}
+          <P.Item onClick={openInNewTab}><ExternalLink className="h-3.5 w-3.5" />{t(($) => $.actions.open_in_new_tab)}</P.Item>
         </P.SubContent>
-      </P.Sub>}
+      </P.Sub>
       <P.Item onClick={togglePin}>
         {isPinned ? (
           <PinOff className="h-3.5 w-3.5" />

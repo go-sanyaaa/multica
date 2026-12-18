@@ -133,9 +133,9 @@ type AgentRuntime struct {
 	Visibility         string             `json:"visibility"`
 	ProfileID          pgtype.UUID        `json:"profile_id"`
 	CustomName         pgtype.Text        `json:"custom_name"`
-	EditorSshAddress   pgtype.Text        `json:"editor_ssh_address"`
 	SharedWith         []pgtype.UUID      `json:"shared_with"`
 	MaxConcurrentTasks pgtype.Int4        `json:"max_concurrent_tasks"`
+	EditorSshAddress   pgtype.Text        `json:"editor_ssh_address"`
 }
 
 type AgentSkill struct {

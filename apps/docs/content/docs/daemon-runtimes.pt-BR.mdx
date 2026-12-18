@@ -7,6 +7,11 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 ## Abrir o diretório da tarefa em um editor remoto
 
+As configurações SSH ficam nas propriedades da máquina e abrangem suas ferramentas.
+Use `MULTICA_EDITOR_SSH_ADDRESS=user@host:2222` ao iniciar o daemon. Um valor
+preenchido é reaplicado no registro; sem a variável, preserva-se o valor da
+interface. O alias pessoal continua prioritário.
+
 O proprietário do ambiente ou um administrador pode definir um endereço SSH
 compartilhado: `host`, `user@host`, `host:port` ou `user@host:port`. Usuário e porta
 são opcionais. O servidor mostra o endereço apenas a usuários com acesso ao

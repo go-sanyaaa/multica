@@ -3249,15 +3249,16 @@ func (d *Daemon) registerRuntimesForWorkspaceBatchLocked(ctx context.Context, wo
 	}
 
 	req := map[string]any{
-		"workspace_id":      workspaceID,
-		"daemon_id":         d.cfg.DaemonID,
-		"legacy_daemon_ids": d.cfg.LegacyDaemonIDs,
-		"device_name":       d.cfg.DeviceName,
-		"cli_version":       d.cfg.CLIVersion,
-		"launched_by":       d.cfg.LaunchedBy,
-		"cli_tools":         d.snapshotCLITools(ctx),
-		"runtimes":          runtimes,
-		"failed_profiles":   failedProfiles,
+		"workspace_id":       workspaceID,
+		"daemon_id":          d.cfg.DaemonID,
+		"legacy_daemon_ids":  d.cfg.LegacyDaemonIDs,
+		"device_name":        d.cfg.DeviceName,
+		"editor_ssh_address": d.cfg.EditorSSHAddress,
+		"cli_version":        d.cfg.CLIVersion,
+		"launched_by":        d.cfg.LaunchedBy,
+		"cli_tools":          d.snapshotCLITools(ctx),
+		"runtimes":           runtimes,
+		"failed_profiles":    failedProfiles,
 	}
 
 	resp, err := d.client.Register(ctx, req)
@@ -3295,14 +3296,15 @@ func (d *Daemon) registerBuiltinRuntimesForWorkspaceLocked(ctx context.Context, 
 		return nil, ErrNoRuntimesToRegister
 	}
 	req := map[string]any{
-		"workspace_id":      workspaceID,
-		"daemon_id":         d.cfg.DaemonID,
-		"legacy_daemon_ids": d.cfg.LegacyDaemonIDs,
-		"device_name":       d.cfg.DeviceName,
-		"cli_version":       d.cfg.CLIVersion,
-		"launched_by":       d.cfg.LaunchedBy,
-		"cli_tools":         d.snapshotCLITools(ctx),
-		"runtimes":          runtimes,
+		"workspace_id":       workspaceID,
+		"daemon_id":          d.cfg.DaemonID,
+		"legacy_daemon_ids":  d.cfg.LegacyDaemonIDs,
+		"device_name":        d.cfg.DeviceName,
+		"editor_ssh_address": d.cfg.EditorSSHAddress,
+		"cli_version":        d.cfg.CLIVersion,
+		"launched_by":        d.cfg.LaunchedBy,
+		"cli_tools":          d.snapshotCLITools(ctx),
+		"runtimes":           runtimes,
 		// Deliberately empty: this call carries no profiles, so it must not
 		// report profile failures either.
 		"failed_profiles": []map[string]string{},

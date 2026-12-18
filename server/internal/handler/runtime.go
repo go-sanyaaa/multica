@@ -622,14 +622,20 @@ func (h *Handler) UpdateAgentRuntime(w http.ResponseWriter, r *http.Request) {
 
 	if req.EditorSSHAddress != nil {
 		address := strings.TrimSpace(*req.EditorSSHAddress)
-		updated, err := h.Queries.UpdateAgentRuntimeEditorSSHAddress(r.Context(), db.UpdateAgentRuntimeEditorSSHAddressParams{
-			ID: runtimeUUID, EditorSshAddress: pgtype.Text{String: address, Valid: address != ""},
+		updated, err := h.Queries.UpdateMachineEditorSSHAddress(r.Context(), db.UpdateMachineEditorSSHAddressParams{
+			ID: runtimeUUID, WorkspaceID: rt.WorkspaceID, DaemonID: rt.DaemonID, OwnerID: rt.OwnerID,
+			EditorSshAddress: pgtype.Text{String: address, Valid: address != ""},
 		})
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to update runtime SSH address")
 			return
 		}
-		rt = updated
+		for _, row := range updated {
+			if row.ID == runtimeUUID {
+				rt = row
+				break
+			}
+		}
 		changed = true
 	}
 	if req.CustomName != nil {

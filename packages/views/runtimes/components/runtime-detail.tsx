@@ -59,8 +59,6 @@ import { RateLimitSection } from "./rate-limit-section";
 import { DeleteRuntimeDialog } from "./delete-runtime-dialog";
 import { RuntimeAccessEditor, RuntimeAccessReadout } from "./runtime-access-editor";
 import { RuntimeConcurrencyField } from "./runtime-concurrency-field";
-import { RuntimeEditorField } from "./runtime-editor-field";
-import { RuntimeEditorAddressField } from "./runtime-editor-address-field";
 import { DeleteRuntimeProfileDialog } from "./delete-runtime-profile-dialog";
 import { runtimeRowLabel } from "./runtime-machines";
 import { useT, useTimeAgo } from "../../i18n";
@@ -406,12 +404,6 @@ function RuntimeProperties({
         <div className="pr-0.5 pt-1">
           <RuntimeConcurrencyField runtime={runtime} canEdit={canEditRuntime} />
         </div>
-      </ObjectPanelSection>
-      <ObjectPanelSection title={t(($) => $.editor.ssh_alias)}>
-        <RuntimeEditorField runtimeId={runtime.id} />
-      </ObjectPanelSection>
-      <ObjectPanelSection title={t(($) => $.editor.shared_address)}>
-        <RuntimeEditorAddressField runtime={runtime} canEdit={canEditRuntime} />
       </ObjectPanelSection>
     </div>
   );
