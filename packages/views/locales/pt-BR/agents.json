@@ -1016,6 +1016,7 @@
       "skill_bundle_unavailable": "Não foi possível baixar as skills do agente",
       "runtime_cli_timeout": "Tempo limite da CLI do runtime local excedido",
       "environment_prepare_failed": "Não foi possível preparar o ambiente de execução",
+      "checkout_hook_failed": "Falha no hook de checkout",
       "runtime_access_denied": "Este agente não pode executar no seu runtime privado e não pôde responder. Torne o runtime público ou vincule/copie o agente para um runtime que o proprietário possa usar.",
       "invalid_task_identity": "Incompatibilidade de identidade da execução",
       "agent_error_provider_auth_or_access": "Falha na autenticação do provedor",

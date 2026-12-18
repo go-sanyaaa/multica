@@ -1281,6 +1281,7 @@ function FailureBubble({
     skill_bundle_unavailable: t(($) => $.message_list.failure.skill_bundle_unavailable),
     runtime_cli_timeout: t(($) => $.message_list.failure.runtime_cli_timeout),
     environment_prepare_failed: t(($) => $.message_list.failure.environment_prepare_failed),
+    checkout_hook_failed: t(($) => $.message_list.failure.checkout_hook_failed),
     local_directory_missing: t(($) => $.message_list.failure.local_directory_missing),
     "agent_error.provider_network": t(($) => $.message_list.failure.provider_network),
     "agent_error.provider_content_filter": t(($) => $.message_list.failure.provider_content_filter),
