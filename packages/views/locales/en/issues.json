@@ -1231,6 +1231,7 @@
     "updated_ago": "Updated {{time}}"
   },
   "actions": {
+    "open_in": "Open in",
     "open_remote_editor": "Open in {{editor}} (SSH)",
     "configure_remote_editor": "Set an editor SSH alias on this run's runtime page first.",
     "remote_editor_failed": "Could not open the editor. Check that it is installed and Multica Desktop is up to date.",

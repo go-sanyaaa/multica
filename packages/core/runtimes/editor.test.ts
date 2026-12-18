@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { isRemoteEditorUrl, isSSHHostAlias, remoteEditorUrl } from "./editor";
+import { isRemoteEditorUrl, isSSHHostAlias, parseSSHAddress, remoteEditorUrl } from "./editor";
 
 describe("remote editor links", () => {
   it("opens SSH folders with editor-specific protocols", () => {
@@ -12,9 +12,18 @@ describe("remote editor links", () => {
     expect(url).toContain("/work/hello%20world/%E6%97%A5%E6%9C%AC%E8%AA%9E%23%3F%25");
     expect(isRemoteEditorUrl(url)).toBe(true);
   });
-  it.each(["", "-option", "host/path", "host:22", "user@host", "host name", "host\n", "$(command)"])("rejects non-alias input %j", (alias) => {
+  it.each(["", "-option", "host/path", "host name", "host\n", "$(command)"])("rejects non-alias input %j", (alias) => {
     expect(isSSHHostAlias(alias)).toBe(false);
     expect(remoteEditorUrl("zed", alias, "/work")).toBeUndefined();
+  });
+  it.each(["host", "user@host", "host:2222", "user@host:2222", "127.0.0.1:22"])("supports shared address %s", (address) => {
+    expect(parseSSHAddress(address)).toBeDefined();
+    for (const editor of ["vscode", "zed"] as const) {
+      expect(isRemoteEditorUrl(remoteEditorUrl(editor, address, "/work/project")!)).toBe(true);
+    }
+  });
+  it.each(["host:0", "host:65536", "host:abc", "user:password@host", "ssh://host", "-host"])("rejects unsafe shared address %s", (address) => {
+    expect(parseSSHAddress(address)).toBeUndefined();
   });
   it.each(["relative/path", "", "/work\n/dir", "/work\u0000"])("rejects invalid path %j", (path) => {
     expect(remoteEditorUrl("vscode", "dev", path)).toBeUndefined();

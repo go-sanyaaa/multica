@@ -30,6 +30,8 @@ import {
   Unlink,
   UserMinus,
   Zap,
+  Zed,
+  VSCode,
 } from "@multica/ui/icons";
 import { useIssueDeletion } from "@multica/core/issues/use-issue-deletion";
 import { useIsGuest } from "@multica/core/permissions";
@@ -37,7 +39,7 @@ import type { AgentTask, Issue } from "@multica/core/types";
 import { quickActionListOptions } from "@multica/core/quick-actions";
 import { resolveWorkdirCopyTarget } from "@multica/core/issues";
 import { useAuthStore } from "@multica/core/auth";
-import { remoteEditorUrl, runtimeEditorScope, useRuntimeEditorStore, type RemoteEditor } from "@multica/core/runtimes";
+import { remoteEditorUrl, runtimeEditorScope, runtimeListOptions, useRuntimeEditorStore, type RemoteEditor } from "@multica/core/runtimes";
 import { openRemoteEditor } from "../../platform/open-remote-editor";
 import { todayDateOnly, addDaysDateOnly, formatDateOnly } from "@multica/core/issues/date";
 import { agentTaskSnapshotOptions } from "@multica/core/agents";
@@ -174,8 +176,10 @@ export function IssueActionsMenuItems({
   const userId = useAuthStore((s) => s.user?.id ?? "");
   const editorScope = runtimeEditorScope(userId, wsId, workdirCopyTarget?.runtimeId ?? "");
   const sshAlias = useRuntimeEditorStore((s) => s.aliases[editorScope] ?? "");
+  const { data: runtimes } = useQuery({ ...runtimeListOptions(wsId), enabled: !sidebar && !guest });
+  const sshAddress = sshAlias || runtimes?.find((runtime) => runtime.id === workdirCopyTarget?.runtimeId)?.editor_ssh_address || "";
   const openInEditor = (editor: RemoteEditor) => {
-    const url = workdirCopyTarget && remoteEditorUrl(editor, sshAlias, workdirCopyTarget.path);
+    const url = workdirCopyTarget && remoteEditorUrl(editor, sshAddress, workdirCopyTarget.path);
     if (!url) {
       toast.error(t(($) => $.actions.configure_remote_editor));
       return;
@@ -427,12 +431,18 @@ export function IssueActionsMenuItems({
           {t(($) => $.actions.open_in_new_window)}
         </P.Item>
       )}
-      {openInDesktop && (
-        <P.Item onClick={openInDesktop}>
-          <Monitor className="h-3.5 w-3.5" />
-          {t(($) => $.web.open_in_desktop)}
-        </P.Item>
-      )}
+      {((!sidebar && !guest) || openInDesktop) && <P.Sub>
+        <P.SubTrigger><ExternalLink className="h-3.5 w-3.5" />{t(($) => $.actions.open_in)}</P.SubTrigger>
+        <P.SubContent>
+          {!sidebar && !guest && (["zed", "vscode"] as const).map((editor) => (
+            <P.Item key={editor} disabled={!workdirCopyTarget} onClick={() => openInEditor(editor)}>
+              {editor === "zed" ? <Zed className="h-3.5 w-3.5" /> : <VSCode className="h-3.5 w-3.5" />}
+              {editor === "zed" ? "Zed" : "VS Code"}
+            </P.Item>
+          ))}
+          {openInDesktop && <P.Item onClick={openInDesktop}><Monitor className="h-3.5 w-3.5" />{t(($) => $.web.open_in_desktop)}</P.Item>}
+        </P.SubContent>
+      </P.Sub>}
       <P.Item onClick={togglePin}>
         {isPinned ? (
           <PinOff className="h-3.5 w-3.5" />
@@ -483,12 +493,6 @@ export function IssueActionsMenuItems({
             ? t(($) => $.actions.copy_project_directory_path)
             : t(($) => $.actions.copy_workdir_path)}
         </P.Item>
-        {(["vscode", "zed"] as const).map((editor) => (
-          <P.Item key={editor} disabled={!workdirCopyTarget} onClick={() => openInEditor(editor)}>
-            <ExternalLink className="h-3.5 w-3.5" />
-            {t(($) => $.actions.open_remote_editor, { editor: editor === "vscode" ? "VS Code" : "Zed" })}
-          </P.Item>
-        ))}
         </>
       )}
 

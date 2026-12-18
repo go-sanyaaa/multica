@@ -7,6 +7,11 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 ## 在遠端編輯器中開啟任務目錄
 
+執行環境擁有者或管理員可設定共用 SSH 位址：`host`、`user@host`、`host:port`
+或 `user@host:port`。使用者和連接埠可省略。位址儲存在伺服器上，僅向有權使用
+執行環境的使用者顯示，個人別名優先。「開啟方式」子選單包含 Zed、VS Code
+和可用時的桌面應用程式入口。
+
 在執行環境詳情頁，將**編輯器 SSH 別名**設為本機 `~/.ssh/config` 中的
 `Host` 別名，例如 `dev-container`。它必須直接連線到包含任務目錄的容器，
 而不只是 Docker 主機。使用者、連接埠、金鑰和跳板機在 SSH 設定中配置；

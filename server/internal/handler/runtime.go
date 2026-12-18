@@ -33,14 +33,15 @@ type AgentRuntimeResponse struct {
 	// CustomName is the user-set display override (MUL-4217); null when the
 	// runtime still uses its daemon-proposed Name. Clients show
 	// CustomName ?? Name and seed the rename field from this raw value.
-	CustomName   *string `json:"custom_name"`
-	RuntimeMode  string  `json:"runtime_mode"`
-	Provider     string  `json:"provider"`
-	LaunchHeader string  `json:"launch_header"`
-	Status       string  `json:"status"`
-	DeviceInfo   string  `json:"device_info"`
-	Metadata     any     `json:"metadata"`
-	OwnerID      *string `json:"owner_id"`
+	CustomName       *string `json:"custom_name"`
+	EditorSSHAddress *string `json:"editor_ssh_address"`
+	RuntimeMode      string  `json:"runtime_mode"`
+	Provider         string  `json:"provider"`
+	LaunchHeader     string  `json:"launch_header"`
+	Status           string  `json:"status"`
+	DeviceInfo       string  `json:"device_info"`
+	Metadata         any     `json:"metadata"`
+	OwnerID          *string `json:"owner_id"`
 	// Visibility is "private" (owner plus explicit SharedWith grants) or
 	// "public" (any workspace member can). See migration 083 and
 	// canUseRuntimeForAgent.
@@ -489,7 +490,8 @@ type UpdateAgentRuntimeRequest struct {
 	// CustomName sets or clears a user-facing display override (MUL-4217).
 	// An empty / whitespace-only string clears it (revert to the
 	// daemon-proposed name). Owner / workspace admin only.
-	CustomName *string `json:"custom_name,omitempty"`
+	CustomName       *string `json:"custom_name,omitempty"`
+	EditorSSHAddress *string `json:"editor_ssh_address,omitempty"`
 	// ApplyToMachine, when true alongside CustomName, applies the name to
 	// every runtime sharing this runtime's daemon_id (a machine hosts one
 	// runtime per provider) instead of just this one. Ignored when the
@@ -575,6 +577,13 @@ func (h *Handler) UpdateAgentRuntime(w http.ResponseWriter, r *http.Request) {
 	}
 
 	changed := false
+	if req.EditorSSHAddress != nil {
+		address := strings.TrimSpace(*req.EditorSSHAddress)
+		if address != "" && !validEditorSSHAddress(address) {
+			writeError(w, http.StatusBadRequest, "invalid editor SSH address")
+			return
+		}
+	}
 
 	if req.Visibility != nil || req.SharedWith != nil {
 		// Read the paid feature before the runtime row is locked; the addition
@@ -611,6 +620,18 @@ func (h *Handler) UpdateAgentRuntime(w http.ResponseWriter, r *http.Request) {
 		changed = didChange
 	}
 
+	if req.EditorSSHAddress != nil {
+		address := strings.TrimSpace(*req.EditorSSHAddress)
+		updated, err := h.Queries.UpdateAgentRuntimeEditorSSHAddress(r.Context(), db.UpdateAgentRuntimeEditorSSHAddressParams{
+			ID: runtimeUUID, EditorSshAddress: pgtype.Text{String: address, Valid: address != ""},
+		})
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to update runtime SSH address")
+			return
+		}
+		rt = updated
+		changed = true
+	}
 	if req.CustomName != nil {
 		// An empty / whitespace-only name clears the override (NULL), so the
 		// runtime falls back to its daemon-proposed Name.
@@ -686,7 +707,11 @@ func (h *Handler) UpdateAgentRuntime(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	writeJSON(w, http.StatusOK, runtimeToResponse(rt))
+	response := runtimeToResponse(rt)
+	if h.canUseRuntimeForAgent(r, member, rt) {
+		response.EditorSSHAddress = textToPtr(rt.EditorSshAddress)
+	}
+	writeJSON(w, http.StatusOK, response)
 }
 
 // updateRuntimeMaxConcurrentTasks writes the runtime-wide cap and then waits
@@ -1375,6 +1400,9 @@ func (h *Handler) ListAgentRuntimes(w http.ResponseWriter, r *http.Request) {
 	resp := make([]AgentRuntimeResponse, len(runtimes))
 	for i, rt := range runtimes {
 		resp[i] = runtimeToResponse(rt)
+		if h.canUseRuntimeForAgent(r, member, rt) {
+			resp[i].EditorSSHAddress = textToPtr(rt.EditorSshAddress)
+		}
 	}
 
 	writeJSON(w, http.StatusOK, resp)

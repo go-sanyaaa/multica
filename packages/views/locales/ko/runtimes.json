@@ -1,5 +1,8 @@
 {
   "editor": {
+    "shared_address": "공유 SSH 주소",
+    "shared_hint": "host, user@host, host:port 또는 user@host:port. 개인 별칭이 우선합니다. 비밀번호나 키를 포함하지 마세요.",
+    "save_failed": "SSH 주소를 저장하지 못했습니다.",
     "ssh_alias": "편집기 SSH 별칭",
     "hint": "이 컴퓨터의 ~/.ssh/config에 있는 컨테이너로 직접 연결되는 Host 별칭입니다. 이 기기의 계정에만 저장됩니다. SSH 액세스와 VS Code Remote - SSH 또는 Zed가 필요합니다.",
     "invalid_alias": "영문 또는 숫자로 시작하고 영문, 숫자, 점, 밑줄, 하이픈만 포함된 별칭을 입력하세요."

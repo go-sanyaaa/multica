@@ -1348,6 +1348,7 @@
     "updated_ago": "Обновлено {{time}}"
   },
   "actions": {
+    "open_in": "Открыть в",
     "open_remote_editor": "Открыть в {{editor}} (SSH)",
     "configure_remote_editor": "Сначала задайте SSH-псевдоним для редактора на странице среды этого запуска.",
     "remote_editor_failed": "Не удалось открыть редактор. Проверьте, что он установлен, а Multica Desktop обновлён.",

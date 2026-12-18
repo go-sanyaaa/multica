@@ -1,5 +1,8 @@
 {
   "editor": {
+    "shared_address": "共用 SSH 位址",
+    "shared_hint": "host、user@host、host:port 或 user@host:port。個人別名優先。請勿包含密碼或金鑰。",
+    "save_failed": "無法儲存 SSH 位址。",
     "ssh_alias": "編輯器 SSH 別名",
     "hint": "本機 ~/.ssh/config 中直接連線執行環境容器的 Host 別名。僅為你的帳戶儲存在此裝置上。需要 SSH 存取權限，以及 VS Code Remote - SSH 或 Zed。",
     "invalid_alias": "請輸入以字母或數字開頭且僅包含英文字母、數字、點、底線和連字號的 SSH 別名。"

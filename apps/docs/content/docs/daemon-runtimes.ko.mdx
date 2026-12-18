@@ -7,6 +7,11 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 ## 원격 편집기에서 작업 디렉터리 열기
 
+소유자나 관리자는 공유 SSH 주소를 설정할 수 있습니다. `host`, `user@host`,
+`host:port`, `user@host:port` 형식이며 사용자와 포트는 선택 사항입니다.
+서버에 저장되고 런타임 접근 권한이 있는 사용자에게만 표시됩니다. 개인 별칭이
+우선합니다. «다음에서 열기» 메뉴에 Zed, VS Code와 지원되는 Desktop 항목이 있습니다.
+
 런타임 상세 페이지에서 **편집기 SSH 별칭**에 이 컴퓨터의 `~/.ssh/config`에
 있는 `Host` 별칭(예: `dev-container`)을 설정합니다. Docker 호스트가 아니라
 작업 디렉터리가 있는 컨테이너로 직접 연결되어야 합니다. 사용자, 포트, 키,

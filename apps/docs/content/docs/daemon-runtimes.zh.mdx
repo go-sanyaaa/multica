@@ -7,6 +7,11 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 ## 在远程编辑器中打开任务目录
 
+运行时所有者或管理员可设置共享 SSH 地址：`host`、`user@host`、`host:port`
+或 `user@host:port`。用户和端口可省略。地址保存在服务器上，仅向有权使用
+运行时的用户显示，个人别名优先。“打开方式”子菜单包含 Zed、VS Code 和
+可用时的桌面应用入口。
+
 在运行时详情页，将**编辑器 SSH 别名**设置为本机 `~/.ssh/config` 中的
 `Host` 别名，例如 `dev-container`。它必须直接连接到包含任务目录的容器，
 而不只是 Docker 主机。用户、端口、密钥和跳板机在 SSH 配置中设置；

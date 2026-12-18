@@ -139,6 +139,7 @@ vi.mock("sonner", () => ({
 
 const { apiMocks, copyTextMock, copyTextAndHtmlMock } = vi.hoisted(() => ({
   apiMocks: {
+    listRuntimes: vi.fn().mockResolvedValue([]),
     listTasksByIssue: vi.fn(),
     listIssueWorkflows: vi.fn(),
     listProjects: vi.fn(),
@@ -550,11 +551,24 @@ describe("IssueActionsDropdown", () => {
     ]);
     render(wrap(<IssueActionsDropdown issue={mockIssue} trigger={<button data-testid="trigger">Menu</button>} />));
     fireEvent.click(screen.getByTestId("trigger"));
-    await waitFor(() => expect(screen.getByText(`Open in ${editor} (SSH)`).closest('[role="menuitem"]')).not.toHaveAttribute("aria-disabled", "true"));
-    fireEvent.click(screen.getByText(`Open in ${editor} (SSH)`));
+    fireEvent.click(await screen.findByText("Open in"));
+    await waitFor(() => expect(screen.getByText(editor).closest('[role="menuitem"]')).not.toHaveAttribute("aria-disabled", "true"));
+    fireEvent.click(screen.getByText(editor));
     expect(openRemoteEditorMock).toHaveBeenCalledWith(editor === "Zed"
       ? "zed://ssh/dev-container/work/my%20project"
       : "vscode://vscode-remote/ssh-remote+dev-container/work/my%20project");
+  });
+
+  it("falls back to the run runtime's shared SSH address", async () => {
+    useRuntimeEditorStore.setState({ aliases: {} });
+    apiMocks.listRuntimes.mockResolvedValue([{ id: "run-runtime", editor_ssh_address: "shared-host" }]);
+    listTasksByIssueMock.mockResolvedValue([{ runtime_id: "run-runtime", status: "running", created_at: "2026-08-18T10:00:00Z", work_dir: "/work/project" }]);
+    render(wrap(<IssueActionsDropdown issue={mockIssue} trigger={<button data-testid="trigger">Menu</button>} />));
+    fireEvent.click(screen.getByTestId("trigger"));
+    fireEvent.click(await screen.findByText("Open in"));
+    await waitFor(() => expect(screen.getByText("Zed").closest('[role="menuitem"]')).not.toHaveAttribute("aria-disabled", "true"));
+    fireEvent.click(screen.getByText("Zed"));
+    expect(openRemoteEditorMock).toHaveBeenCalledWith("zed://ssh/shared-host/work/project");
   });
 
   it("keeps a live task on its actual workdir", async () => {
@@ -656,7 +670,8 @@ describe("Open in Desktop", () => {
     navState.hash = "#comment-c1";
     await openMenu();
     const labels = screen.getAllByRole("menuitem").map((item) => item.textContent);
-    expect(labels[labels.indexOf("Open in new tab") + 1]).toBe("Open in Desktop");
+    expect(labels[labels.indexOf("Open in new tab") + 1]).toBe("Open in");
+    fireEvent.click(screen.getByText("Open in"));
     fireEvent.click(screen.getByText("Open in Desktop"));
     expect(openInDesktopMock).toHaveBeenCalledWith("/test/issues/TES-1#comment-c1");
   });
@@ -666,6 +681,7 @@ describe("Open in Desktop", () => {
     navState.pathname = "/test/issues/TES-99";
     navState.hash = "#comment-other";
     await openMenu();
+    fireEvent.click(screen.getByText("Open in"));
     fireEvent.click(screen.getByText("Open in Desktop"));
     expect(openInDesktopMock).toHaveBeenCalledWith("/test/issues/TES-1");
   });

@@ -7,6 +7,12 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 ## リモートエディターでタスクのディレクトリーを開く
 
+所有者または管理者は共有SSHアドレスを設定できます。形式は `host`、
+`user@host`、`host:port`、`user@host:port` で、ユーザーとポートは省略可能です。
+サーバーに保存され、ランタイムにアクセスできるユーザーだけに表示されます。
+個人エイリアスが優先されます。「次で開く」メニューにZed、VS Codeと
+利用可能な場合のDesktopがまとめられています。
+
 ランタイムの詳細ページで、**エディターのSSHエイリアス**に本機の
 `~/.ssh/config` の `Host` エイリアス（例：`dev-container`）を設定します。
 Dockerホストではなく、対象ディレクトリーのあるコンテナーに直接接続する

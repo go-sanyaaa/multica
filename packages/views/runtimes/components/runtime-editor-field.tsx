@@ -23,7 +23,7 @@ export function RuntimeEditorField({ runtimeId }: { runtimeId: string }) {
     if (!invalid && userId) setAlias(scope, trimmed);
   };
   return (
-    <div>
+    <div className="p-1">
       <Input
         aria-label={t(($) => $.editor.ssh_alias)}
         aria-invalid={invalid}

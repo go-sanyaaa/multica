@@ -13,6 +13,13 @@ Multica records and coordinates the work; connected computers execute it. The **
 
 ### Open a task directory in a remote editor
 
+Runtime owners and workspace administrators can set a **Shared SSH address**
+on the runtime page: `host`, `user@host`, `host:port` or `user@host:port`.
+User and port are optional. The address is stored on the server and returned
+only to people who can use the runtime. A personal SSH alias overrides it.
+In the issue menu, use **Open in → Zed / VS Code / Open in Desktop**;
+the Desktop entry is offered where supported. No passwords or keys are stored.
+
 On the runtime detail page, set **Editor SSH alias** to a `Host` alias from
 your computer's `~/.ssh/config` (for example, `dev-container`). The alias must
 connect directly to the environment containing the task directory, not just

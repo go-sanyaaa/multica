@@ -7,6 +7,12 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 ## Abrir o diretório da tarefa em um editor remoto
 
+O proprietário do ambiente ou um administrador pode definir um endereço SSH
+compartilhado: `host`, `user@host`, `host:port` ou `user@host:port`. Usuário e porta
+são opcionais. O servidor mostra o endereço apenas a usuários com acesso ao
+ambiente; o alias pessoal tem prioridade. O submenu «Abrir em» reúne Zed,
+VS Code e Desktop quando disponível.
+
 Na página do ambiente, defina **Alias SSH do editor** como um alias `Host` do
 `~/.ssh/config` deste computador, por exemplo `dev-container`. Ele deve acessar
 diretamente o contêiner que contém o diretório, não apenas o host Docker.

@@ -1,5 +1,8 @@
 {
   "editor": {
+    "shared_address": "共有SSHアドレス",
+    "shared_hint": "host、user@host、host:port、user@host:port。個人エイリアスが優先されます。パスワードや鍵は含めないでください。",
+    "save_failed": "SSHアドレスを保存できませんでした。",
     "ssh_alias": "エディターのSSHエイリアス",
     "hint": "このコンピューターの ~/.ssh/config にある、コンテナーに直接接続するHostエイリアス。このデバイスのアカウントにのみ保存されます。SSHアクセスとVS Code Remote - SSHまたはZedが必要です。",
     "invalid_alias": "英数字で始まる、英数字・ドット・アンダースコア・ハイフンのみのSSHエイリアスを入力してください。"

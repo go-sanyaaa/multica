@@ -7,6 +7,12 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 ## Ouvrir le répertoire d’une tâche dans un éditeur distant
 
+Le propriétaire du runtime ou un administrateur peut définir une adresse SSH
+partagée : `host`, `user@host`, `host:port` ou `user@host:port`. Utilisateur et
+port sont facultatifs. L’adresse est stockée sur le serveur et visible uniquement
+aux utilisateurs du runtime ; l’alias personnel est prioritaire. Le menu
+« Ouvrir dans » regroupe Zed, VS Code et Desktop lorsque disponible.
+
 Sur la page du runtime, renseignez **Alias SSH de l’éditeur** avec un alias
 `Host` de votre `~/.ssh/config`, par exemple `dev-container`. Il doit se
 connecter directement au conteneur contenant le répertoire, pas seulement à

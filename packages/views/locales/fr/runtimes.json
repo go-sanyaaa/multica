@@ -1,5 +1,8 @@
 {
   "editor": {
+    "shared_address": "Adresse SSH partagée",
+    "shared_hint": "host, user@host, host:port ou user@host:port. Votre alias personnel est prioritaire. Aucun mot de passe ni clé.",
+    "save_failed": "Impossible d’enregistrer l’adresse SSH.",
     "ssh_alias": "Alias SSH de l’éditeur",
     "hint": "Alias Host dans ~/.ssh/config de cet ordinateur, pointant directement vers le conteneur. Enregistré uniquement sur cet appareil pour votre compte. Nécessite SSH et VS Code Remote - SSH ou Zed.",
     "invalid_alias": "Utilisez des lettres, chiffres, points, traits de soulignement et tirets, en commençant par une lettre ou un chiffre."

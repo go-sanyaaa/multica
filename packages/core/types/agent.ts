@@ -74,6 +74,7 @@ export interface RuntimeDevice {
    * name" (see runtimeDisplayName).
    */
   custom_name?: string | null;
+  editor_ssh_address?: string | null;
   runtime_mode: AgentRuntimeMode;
   provider: string;
   launch_header: string;
