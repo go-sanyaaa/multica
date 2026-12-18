@@ -7,6 +7,10 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 ## 在远程编辑器中打开任务目录
 
+SSH 设置位于机器属性中，由各工具共用。启动 daemon 时可设置
+`MULTICA_EDITOR_SSH_ADDRESS=user@host:2222`。非空值会在注册时重新应用；
+不设置变量则保留界面配置。个人别名优先。
+
 运行时所有者或管理员可设置共享 SSH 地址：`host`、`user@host`、`host:port`
 或 `user@host:port`。用户和端口可省略。地址保存在服务器上，仅向有权使用
 运行时的用户显示，个人别名优先。“打开方式”子菜单包含 Zed、VS Code 和

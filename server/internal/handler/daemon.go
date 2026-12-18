@@ -23,11 +23,11 @@ import (
 	"github.com/multica-ai/multica/server/internal/agentsecret"
 	"github.com/multica-ai/multica/server/internal/analytics"
 	"github.com/multica-ai/multica/server/internal/auth"
+	"github.com/multica-ai/multica/server/internal/connectedapps"
 	"github.com/multica-ai/multica/server/internal/daemonws"
 	"github.com/multica-ai/multica/server/internal/dbreader"
-	"github.com/multica-ai/multica/server/internal/featureflags"
-	"github.com/multica-ai/multica/server/internal/connectedapps"
 	"github.com/multica-ai/multica/server/internal/events"
+	"github.com/multica-ai/multica/server/internal/featureflags"
 	"github.com/multica-ai/multica/server/internal/integrations/lark"
 	"github.com/multica-ai/multica/server/internal/integrations/slack"
 	"github.com/multica-ai/multica/server/internal/issuestatus"
@@ -431,10 +431,14 @@ type DaemonRegisterRequest struct {
 	// and tasks keep working without manual intervention.
 	LegacyDaemonIDs []string `json:"legacy_daemon_ids"`
 	DeviceName      string   `json:"device_name"`
-	CLIVersion      string                            `json:"cli_version"` // multica CLI version
-	LaunchedBy      string                            `json:"launched_by"` // "desktop" when spawned by the Electron app
-	CLITools        map[string]protocol.CLIToolStatus `json:"cli_tools,omitempty"`
-	Runtimes        []struct {
+	// EditorSSHAddress is machine-level editor connection data supplied by the
+	// daemon at startup. It is intentionally limited to a host address; keys
+	// and passwords never cross the daemon boundary.
+	EditorSSHAddress string                            `json:"editor_ssh_address,omitempty"`
+	CLIVersion       string                            `json:"cli_version"` // multica CLI version
+	LaunchedBy       string                            `json:"launched_by"` // "desktop" when spawned by the Electron app
+	CLITools         map[string]protocol.CLIToolStatus `json:"cli_tools,omitempty"`
+	Runtimes         []struct {
 		Name        string `json:"name"`
 		RuntimeMode string `json:"runtime_mode,omitempty"`
 		Type        string `json:"type"`
@@ -701,6 +705,11 @@ func (h *Handler) DaemonRegister(w http.ResponseWriter, r *http.Request) {
 	req.WorkspaceID = strings.TrimSpace(req.WorkspaceID)
 	req.DaemonID = strings.TrimSpace(req.DaemonID)
 	req.DeviceName = strings.TrimSpace(req.DeviceName)
+	req.EditorSSHAddress = strings.TrimSpace(req.EditorSSHAddress)
+	if req.EditorSSHAddress != "" && !validEditorSSHAddress(req.EditorSSHAddress) {
+		writeError(w, http.StatusBadRequest, "invalid editor SSH address")
+		return
+	}
 
 	if req.DaemonID == "" {
 		writeError(w, http.StatusBadRequest, "daemon_id is required")
@@ -1213,6 +1222,28 @@ func (h *Handler) DaemonRegister(w http.ResponseWriter, r *http.Request) {
 		}, prow.Inserted)
 	}
 
+	// Startup configuration is authoritative only when explicitly supplied.
+	// Old daemons and an unset variable preserve the address saved in the UI.
+	if req.EditorSSHAddress != "" && len(resp) > 0 {
+		firstID, valid := util.ParseUUID(resp[0].ID)
+		if valid != nil {
+			writeError(w, http.StatusInternalServerError, "invalid registered runtime")
+			return
+		}
+		first, err := qtx.GetAgentRuntime(r.Context(), firstID)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to load machine owner")
+			return
+		}
+		_, err = qtx.UpdateMachineEditorSSHAddress(r.Context(), db.UpdateMachineEditorSSHAddressParams{
+			WorkspaceID: wsUUID, ID: firstID, DaemonID: strToText(req.DaemonID),
+			OwnerID: first.OwnerID, EditorSshAddress: strToText(req.EditorSSHAddress),
+		})
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to save machine SSH address")
+			return
+		}
+	}
 	if err := tx.Commit(r.Context()); err != nil {
 		slog.Warn("register: commit failed", append(logger.RequestAttrs(r), "error", err)...)
 		writeError(w, http.StatusInternalServerError, "failed to register runtime")

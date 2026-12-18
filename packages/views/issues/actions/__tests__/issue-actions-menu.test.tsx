@@ -278,7 +278,7 @@ describe("IssueActionsDropdown", () => {
     expect(screen.getByText("Assignee")).toBeInTheDocument();
     expect(screen.getByText("Due date")).toBeInTheDocument();
     expect(screen.getByText("Rename issue")).toBeInTheDocument();
-    expect(screen.getByText("Open in new tab")).toBeInTheDocument();
+    expect(screen.getByText("Open in")).toBeInTheDocument();
     expect(screen.getByText("Copy link")).toBeInTheDocument();
     expect(screen.getByText("Copy link with title")).toBeInTheDocument();
     expect(screen.getByText("Create sub-issue")).toBeInTheDocument();
@@ -434,7 +434,7 @@ describe("IssueActionsDropdown", () => {
     await screen.findByText("Copy link");
 
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent?.trim())).toEqual([
-      "Open in new tab",
+      "Open in",
       "Pin to sidebar",
       "Snooze",
       "Copy link",
@@ -613,6 +613,7 @@ describe("Open in new tab", () => {
       ),
     );
     fireEvent.click(screen.getByTestId("trigger"));
+    fireEvent.click(await screen.findByText("Open in"));
     fireEvent.click(await screen.findByText("Open in new tab"));
   }
 
@@ -661,7 +662,7 @@ describe("Open in Desktop", () => {
   async function openMenu() {
     render(wrap(<IssueActionsDropdown issue={mockIssue} trigger={<button data-testid="trigger">Menu</button>} />));
     fireEvent.click(screen.getByTestId("trigger"));
-    await screen.findByText("Open in new tab");
+    await screen.findByText("Open in");
   }
 
   it("appears directly below Open in new tab on web and hands off the current comment", async () => {
@@ -670,7 +671,7 @@ describe("Open in Desktop", () => {
     navState.hash = "#comment-c1";
     await openMenu();
     const labels = screen.getAllByRole("menuitem").map((item) => item.textContent);
-    expect(labels[labels.indexOf("Open in new tab") + 1]).toBe("Open in");
+    expect(labels).toContain("Open in");
     fireEvent.click(screen.getByText("Open in"));
     fireEvent.click(screen.getByText("Open in Desktop"));
     expect(openInDesktopMock).toHaveBeenCalledWith("/test/issues/TES-1#comment-c1");
@@ -710,7 +711,7 @@ describe("IssueActionsContextMenu", () => {
     // The right-click surface is what list rows, board cards, gantt bars and
     // sub-issue rows all share, so this one assertion covers them together.
     expect(screen.getByText("Rename issue")).toBeInTheDocument();
-    expect(screen.getByText("Open in new tab")).toBeInTheDocument();
+    expect(screen.getByText("Open in")).toBeInTheDocument();
     expect(screen.getByText("Delete issue")).toBeInTheDocument();
   });
 
@@ -911,7 +912,7 @@ describe("Sidebar variant (MUL-8425)", () => {
       "StatusTodo",
       "PriorityMedium",
       "AssigneeTest User",
-      "Open in new tab",
+      "Open in",
       "Pin to sidebar",
       "Snooze",
       "Mark as unread",

@@ -7,6 +7,11 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 ## Ouvrir le répertoire d’une tâche dans un éditeur distant
 
+Les réglages SSH se trouvent dans les propriétés de la machine, pour tous ses
+outils. `MULTICA_EDITOR_SSH_ADDRESS=user@host:2222` configure le daemon au démarrage.
+Une valeur non vide est réappliquée à l’enregistrement ; une variable absente
+préserve le réglage de l’interface. L’alias personnel reste prioritaire.
+
 Le propriétaire du runtime ou un administrateur peut définir une adresse SSH
 partagée : `host`, `user@host`, `host:port` ou `user@host:port`. Utilisateur et
 port sont facultatifs. L’adresse est stockée sur le serveur et visible uniquement

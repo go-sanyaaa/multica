@@ -142,6 +142,7 @@ type Config struct {
 	DaemonID                       string
 	LegacyDaemonIDs                []string // historical daemon_ids this machine may have registered under; reported at register time so the server can merge old runtime rows
 	DeviceName                     string
+	EditorSSHAddress               string // MULTICA_EDITOR_SSH_ADDRESS; shared by every runtime on this machine
 	RuntimeName                    string
 	CLIVersion                     string                // multica CLI version (e.g. "0.1.13")
 	CLICommit                      string                // full build revision embedded in the running CLI; empty/unknown if unavailable
@@ -723,6 +724,7 @@ func LoadConfig(overrides Overrides) (Config, error) {
 		DaemonID:                        daemonID,
 		LegacyDaemonIDs:                 legacyDaemonIDs,
 		DeviceName:                      deviceName,
+		EditorSSHAddress:                strings.TrimSpace(os.Getenv("MULTICA_EDITOR_SSH_ADDRESS")),
 		RuntimeName:                     runtimeName,
 		Profile:                         profile,
 		Agents:                          agents,

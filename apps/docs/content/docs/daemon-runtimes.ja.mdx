@@ -7,6 +7,11 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 ## リモートエディターでタスクのディレクトリーを開く
 
+SSH設定はマシンのプロパティにあり、各ツールで共有されます。
+`MULTICA_EDITOR_SSH_ADDRESS=user@host:2222` を指定してデーモンを起動します。
+空でない値は登録時に再適用され、省略時はUIの設定を保持します。
+個人エイリアスが優先されます。
+
 所有者または管理者は共有SSHアドレスを設定できます。形式は `host`、
 `user@host`、`host:port`、`user@host:port` で、ユーザーとポートは省略可能です。
 サーバーに保存され、ランタイムにアクセスできるユーザーだけに表示されます。

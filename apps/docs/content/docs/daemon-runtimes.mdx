@@ -13,6 +13,13 @@ Multica records and coordinates the work; connected computers execute it. The **
 
 ### Open a task directory in a remote editor
 
+SSH settings are in the machine's properties panel and apply across its tools.
+Start the daemon with `MULTICA_EDITOR_SSH_ADDRESS=user@host:2222` to report the
+machine address during registration. User and port are optional. A non-empty
+startup value is reapplied on registration; an unset value preserves the UI
+setting. Clear the variable before managing the address exclusively in the UI.
+Personal aliases remain local to the reader's device and take priority.
+
 Runtime owners and workspace administrators can set a **Shared SSH address**
 on the runtime page: `host`, `user@host`, `host:port` or `user@host:port`.
 User and port are optional. The address is stored on the server and returned
