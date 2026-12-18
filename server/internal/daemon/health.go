@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/multica-ai/multica/server/internal/daemon/checkouthook"
 	"github.com/multica-ai/multica/server/internal/daemon/repocache"
 	"github.com/multica-ai/multica/server/internal/util"
 )
@@ -325,6 +326,10 @@ type repoCheckoutRequest struct {
 }
 
 type activeRepoCheckoutTask struct {
+	IssueIdentifier      string
+	HookFailure          func(error)
+	HookCapability       string
+	HookContext          context.Context
 	WorkspaceID          string
 	TaskID               string
 	IssueID              string
@@ -969,6 +974,26 @@ func (d *Daemon) repoCheckoutHandler() http.HandlerFunc {
 		if req.RetryBusy {
 			params.LockWaitTimeout = repoCheckoutLockWaitTimeout
 		}
+		if activeTask.HookFailure != nil {
+			params.BeforeCreate = func(path string) error {
+				return checkouthook.SaveState(filepath.Join(taskRoot, ".checkout-hooks"), checkouthook.State{
+					Version: 1, CheckoutPath: path, Generation: req.TaskID, TaskID: "checkout-not-ready", Status: "pending",
+				})
+			}
+		}
+		// Serialize same-parent checkouts before taking the cache's Git lock.
+		// The handler runs after CreateWorktree returns and releases that lock.
+		lockKey, lockErr := checkouthook.CanonicalPath(req.WorkDir)
+		if lockErr != nil {
+			http.Error(w, lockErr.Error(), http.StatusInternalServerError)
+			return
+		}
+		releaseHook, lockErr := d.checkoutHooks.Acquire(checkoutCtx, lockKey)
+		if lockErr != nil {
+			http.Error(w, lockErr.Error(), http.StatusRequestTimeout)
+			return
+		}
+		defer releaseHook()
 		var result *repocache.WorktreeResult
 		if cache, ok := d.repoCache.(interface {
 			CreateWorktreeContext(context.Context, repocache.WorktreeParams) (*repocache.WorktreeResult, error)
@@ -1002,6 +1027,37 @@ func (d *Daemon) repoCheckoutHandler() http.HandlerFunc {
 			return
 		}
 
+		if activeTask.HookFailure != nil {
+			if checkouthook.Present(result.Path) && activeTask.HookCapability != checkouthook.Capability {
+				hookErr := errors.New("checkout hook requires a server with checkout-hook-v1 support; upgrade the server before retrying")
+				activeTask.HookFailure(hookErr)
+				http.Error(w, hookErr.Error(), http.StatusPreconditionFailed)
+				return
+			}
+			hookCtx := checkoutCtx
+			stopHook := func() {}
+			if activeTask.HookContext != nil {
+				var cancelHook context.CancelFunc
+				hookCtx, cancelHook = context.WithCancel(checkoutCtx)
+				stopParent := context.AfterFunc(activeTask.HookContext, cancelHook)
+				if activeTask.HookContext.Err() != nil {
+					cancelHook()
+				}
+				stopHook = func() { stopParent(); cancelHook() }
+			}
+			hookErr := checkouthook.Prepare(hookCtx, filepath.Join(taskRoot, ".checkout-hooks"), result.Path, result.Created, checkouthook.TaskContext{
+				WorkspaceID: activeTask.WorkspaceID, AgentID: activeTask.AgentID, AgentName: activeTask.AgentName,
+				TaskID: activeTask.TaskID, IssueID: activeTask.IssueID, IssueIdentifier: activeTask.IssueIdentifier,
+			})
+			stopHook()
+			if hookErr != nil {
+				if checkoutCtx.Err() == nil && (activeTask.HookContext == nil || activeTask.HookContext.Err() == nil) {
+					activeTask.HookFailure(hookErr)
+				}
+				http.Error(w, hookErr.Error(), http.StatusUnprocessableEntity)
+				return
+			}
+		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(result)
 	}

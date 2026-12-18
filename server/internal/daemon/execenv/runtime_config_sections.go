@@ -419,6 +419,7 @@ func writeAvailableCommands(b *strings.Builder, ctx TaskContextForEnv) {
 		b.WriteString(askQuestionCommandLine)
 	}
 	b.WriteString("- `multica repo checkout <url> [--ref <branch-or-sha>] [--fresh]` — repository checkout on a dedicated branch; re-running it keeps a checkout that has uncommitted or unpushed work, or is already on this task's branch, and only fetches; a clean, fully pushed checkout on another branch starts over on a new branch. `--fresh` discards uncommitted and untracked files for a new branch; commits stay on the old branch, so push any you still need first.\n\n")
+	b.WriteString("New checkouts run the optional repository handler `.multica/hooks/after-checkout.sh` (Windows: `after-checkout.ps1`) before returning readiness. A failed hook stops this run and blocks its open issue; fix the handler and retry the task rather than bypassing preparation. Ordinary checkout reuse does not rerun a successful hook.\n\n")
 	// Squad maintenance is squad-leader surface: an agent that leads no squad
 	// has no squad to change roles in, so this shipped to every run as dead
 	// weight (MUL-5442). IsSquadLeader is a PER-TASK role (the daemon derives
