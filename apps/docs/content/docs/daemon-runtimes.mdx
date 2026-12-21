@@ -264,10 +264,12 @@ Handlers must be idempotent, finish within two minutes (and the remaining checko
 budget), and run only trusted code: they execute as the host user, not inside the
 agent sandbox. Basic system variables and `MULTICA_WORKSPACE_ID`,
 `MULTICA_AGENT_ID`, `MULTICA_AGENT_NAME`, `MULTICA_TASK_ID` are available; issue runs
-also receive `MULTICA_ISSUE_ID` and `MULTICA_ISSUE_IDENTIFIER`. Multica tokens and
-Git-auth overlays are not forwarded, `.env` is not loaded automatically, and
-authenticated Multica CLI access is not provided. Both server and daemon must
-support `checkout-hook-v1`; old daemons do not provide the hook guarantee.
+also receive `MULTICA_ISSUE_ID` and `MULTICA_ISSUE_IDENTIFIER`. The hook inherits
+the daemon's complete environment, including tokens and Git-auth overlays; `.env`
+and shell profiles are not loaded separately, and authenticated Multica CLI access
+is not provided automatically. Only use checkout hooks from repositories you
+trust. Both server and daemon must support `checkout-hook-v1`; old daemons do not
+provide the hook guarantee.
 
 The daemon keeps one bare-repository cache per workspace repository, under `.repos/<workspace-id>/` in the workspaces root. Runs of the same workspace on this computer share it: each checkout creates a git worktree from the cache and only fetches new commits instead of cloning again. Codex runs on Linux and Windows are the exception and get a standalone clone with `.git` inside the work directory, because Codex's workspace-write sandbox leaves Git metadata outside the work directory read-only.
 

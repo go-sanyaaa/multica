@@ -49,19 +49,15 @@ type TaskContext struct {
 	IssueIdentifier string
 }
 
-// Environment deliberately does not inherit arbitrary runtime variables. A
-// filtered environment is not a sandbox: repository code still runs as the host
-// user and can access files that user can read.
+// Environment inherits the daemon environment and overlays task metadata. A
+// checkout hook is trusted repository code: filtering the environment would not
+// be a sandbox, because it still runs as the host user and can access files that
+// user can read.
 func Environment(base []string, task TaskContext) []string {
-	allowed := map[string]bool{
-		"PATH": true, "HOME": true, "USERPROFILE": true, "SYSTEMROOT": true,
-		"WINDIR": true, "COMSPEC": true, "PATHEXT": true, "TMPDIR": true,
-		"TMP": true, "TEMP": true, "LANG": true, "LC_ALL": true,
-	}
 	values := map[string]string{}
 	for _, entry := range base {
 		key, value, ok := strings.Cut(entry, "=")
-		if !ok || !allowed[strings.ToUpper(key)] {
+		if !ok || key == "" {
 			continue
 		}
 		// Windows environment keys are case insensitive.
@@ -77,6 +73,9 @@ func Environment(base []string, task TaskContext) []string {
 	if task.IssueID != "" {
 		values["MULTICA_ISSUE_ID"] = task.IssueID
 		values["MULTICA_ISSUE_IDENTIFIER"] = task.IssueIdentifier
+	} else {
+		delete(values, "MULTICA_ISSUE_ID")
+		delete(values, "MULTICA_ISSUE_IDENTIFIER")
 	}
 	keys := make([]string, 0, len(values))
 	for key := range values {

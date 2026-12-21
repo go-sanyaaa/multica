@@ -13,20 +13,18 @@ import (
 	"github.com/multica-ai/multica/server/internal/daemon/localenv"
 )
 
-func TestEnvironmentAllowlist(t *testing.T) {
+func TestEnvironmentInheritsAndOverlaysTaskContext(t *testing.T) {
 	env := strings.Join(Environment([]string{
 		"PATH=/tools", "HOME=/home/user", "MULTICA_TOKEN=secret", "MULTICA_TASK_ID=forged",
 		"GIT_ASKPASS=/secret", "API_KEY=private", "MULTICA_ISSUE_ID=stale",
 	}, TaskContext{TaskID: "run", WorkspaceID: "workspace", AgentID: "agent", AgentName: "Builder"}), "\n")
-	for _, value := range []string{"PATH=/tools", "HOME=/home/user", "MULTICA_TASK_ID=run", "MULTICA_WORKSPACE_ID=workspace", "MULTICA_AGENT_NAME=Builder"} {
+	for _, value := range []string{"PATH=/tools", "HOME=/home/user", "MULTICA_TOKEN=secret", "GIT_ASKPASS=/secret", "API_KEY=private", "MULTICA_TASK_ID=run", "MULTICA_WORKSPACE_ID=workspace", "MULTICA_AGENT_NAME=Builder"} {
 		if !strings.Contains(env, value) {
 			t.Errorf("missing %q", value)
 		}
 	}
-	for _, forbidden := range []string{"secret", "forged", "private", "GIT_", "MULTICA_ISSUE_"} {
-		if strings.Contains(env, forbidden) {
-			t.Errorf("unexpected %q in environment", forbidden)
-		}
+	if strings.Contains(env, "MULTICA_TASK_ID=forged") || strings.Contains(env, "MULTICA_ISSUE_") {
+		t.Errorf("task-owned environment was not overlaid: %s", env)
 	}
 	issueEnv := strings.Join(Environment(nil, TaskContext{IssueID: "uuid", IssueIdentifier: "TEST-14"}), "\n")
 	if !strings.Contains(issueEnv, "MULTICA_ISSUE_ID=uuid") || !strings.Contains(issueEnv, "MULTICA_ISSUE_IDENTIFIER=TEST-14") {

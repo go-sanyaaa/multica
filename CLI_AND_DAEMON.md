@@ -67,13 +67,14 @@ is mandatory. A missing handler is a successful skip. A handler for only another
 operating system is an error. The limit is two minutes within the operation's
 remaining budget; diagnostics retain a redacted tail of up to 64 KiB.
 
-The hook receives basic system variables and `MULTICA_WORKSPACE_ID`,
-`MULTICA_AGENT_ID`, `MULTICA_AGENT_NAME`, `MULTICA_TASK_ID`. Issue runs also receive
-`MULTICA_ISSUE_ID` and `MULTICA_ISSUE_IDENTIFIER`. The task ID identifies a run;
-the issue identifier is the human-readable issue key. Multica tokens, daemon
-credentials, Git authentication overlays and arbitrary inherited `MULTICA_*`
-variables are not forwarded. `.env` and shell profiles are not loaded
-automatically, and authenticated Multica CLI access is not provided.
+The hook inherits the daemon's complete environment. It also receives
+`MULTICA_WORKSPACE_ID`, `MULTICA_AGENT_ID`, `MULTICA_AGENT_NAME`, and
+`MULTICA_TASK_ID`; issue runs additionally receive `MULTICA_ISSUE_ID` and
+`MULTICA_ISSUE_IDENTIFIER`. The task ID identifies a run; the issue identifier is
+the human-readable issue key. This includes tokens, daemon credentials, Git
+authentication overlays, and arbitrary inherited `MULTICA_*` variables. `.env`
+and shell profiles are not loaded automatically, and authenticated Multica CLI
+access is not provided. Only use checkout hooks from repositories you trust.
 
 A nonzero exit or hook timeout fails the current run with `checkout_hook_failed`;
 the server blocks the related open issue when no other run owns its work.
