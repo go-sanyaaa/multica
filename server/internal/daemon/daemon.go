@@ -31,6 +31,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/multica-ai/multica/server/internal/cli"
+	"github.com/multica-ai/multica/server/internal/daemon/checkouthook"
 	"github.com/multica-ai/multica/server/internal/daemon/execenv"
 	"github.com/multica-ai/multica/server/internal/daemon/localenv"
 	"github.com/multica-ai/multica/server/internal/daemon/repocache"
@@ -885,6 +886,7 @@ type Daemon struct {
 	// never an identity source: workspace, task, agent, and allowed workdir all
 	// come from this registry.
 	repoCheckoutTasksMu sync.RWMutex
+	checkoutHooks       checkouthook.Coordinator
 	repoCheckoutTasks   map[string]activeRepoCheckoutTask
 
 	// environments supervises what tasks start with `multica env start` and
@@ -9960,6 +9962,20 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	if supplementSupported {
 		taskCapabilities = append(taskCapabilities, protocol.DaemonCapabilityTaskSupplementV1)
 	}
+	if env.LocalWorktree != nil {
+		if checkouthook.Present(env.LocalWorktree.Path) && task.CheckoutHookCapability != checkouthook.Capability {
+			return TaskResult{}, errors.New("checkout hook requires a server with checkout-hook-v1 support; upgrade the server before retrying")
+		}
+		if hookErr := checkouthook.Prepare(prepareCtx, filepath.Join(env.RootDir, ".checkout-hooks"), env.LocalWorktree.Path, !envReused, checkouthook.TaskContext{
+			WorkspaceID: task.WorkspaceID, AgentID: task.AgentID, AgentName: agentName,
+			TaskID: task.ID, IssueID: task.IssueID, IssueIdentifier: task.IssueIdentifier,
+		}); hookErr != nil {
+			if ctx.Err() != nil {
+				return TaskResult{}, context.Cause(ctx)
+			}
+			return TaskResult{Status: "failed", Comment: hookErr.Error(), FailureReason: taskfailure.ReasonCheckoutHookFailed.String(), WorkDir: env.WorkDir, EnvRoot: env.RootDir}, nil
+		}
+	}
 	taskSupplementNegotiated, err := d.client.StartTask(prepareCtx, task, taskCapabilities...)
 	if err != nil {
 		stopPrepareLease()
@@ -10465,7 +10481,22 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	// branch ownership from this in-memory record instead of trusting request
 	// fields or ambient process environment. Register only for the provider
 	// execution window and always remove the credential afterwards.
+	providerCtx, stopProvider := context.WithCancel(ctx)
+	defer stopProvider()
+	var hookFailureMu sync.Mutex
+	var hookFailure error
 	d.registerActiveRepoCheckoutTask(agentToken, activeRepoCheckoutTask{
+		IssueIdentifier: task.IssueIdentifier,
+		HookCapability:  task.CheckoutHookCapability,
+		HookContext:     ctx,
+		HookFailure: func(err error) {
+			hookFailureMu.Lock()
+			if hookFailure == nil {
+				hookFailure = err
+			}
+			hookFailureMu.Unlock()
+			stopProvider()
+		},
 		WorkspaceID:          task.WorkspaceID,
 		TaskID:               task.ID,
 		IssueID:              task.IssueID,
@@ -10581,7 +10612,17 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	observeRateLimits, stopRateLimitFlush := d.startRateLimitFlush(ctx, task.ID, task.RuntimeID, taskLog)
 	execOpts.OnRateLimits = observeRateLimits
 	defer stopRateLimitFlush()
-	result, tools, err := d.executeAndDrain(ctx, backend, prompt, execOpts, taskLog, task.ID, env.CodexHome, &msgSeq)
+	result, tools, err := d.executeAndDrain(providerCtx, backend, prompt, execOpts, taskLog, task.ID, env.CodexHome, &msgSeq)
+	hookFailureMu.Lock()
+	hookErr := hookFailure
+	hookFailureMu.Unlock()
+	if hookErr != nil && ctx.Err() == nil {
+		if result.Status == "cleanup_unconfirmed" {
+			return TaskResult{Status: "failed", Comment: result.Error + "; " + hookErr.Error(), FailureReason: taskfailure.ReasonProcessCleanupUnconfirmed.String(), WorkDir: env.WorkDir, EnvRoot: env.RootDir, Usage: taskUsageEntries(provider, result.Usage)}, nil
+		}
+		usage := taskUsageEntries(provider, result.Usage)
+		return TaskResult{Status: "failed", Comment: hookErr.Error(), FailureReason: taskfailure.ReasonCheckoutHookFailed.String(), WorkDir: env.WorkDir, EnvRoot: env.RootDir, Usage: usage}, nil
+	}
 	if err != nil {
 		return TaskResult{}, err
 	}
@@ -10669,7 +10710,17 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 			d.reportContextReceipt(receiptCtx, task.ID, retryReceipt, taskLog)
 		}(ctx)
 
-		retryResult, retryTools, retryErr := d.executeAndDrain(ctx, backend, freshPrompt, withPriorTaskUsage(execOpts, firstUsage), taskLog, task.ID, env.CodexHome, &msgSeq)
+		retryResult, retryTools, retryErr := d.executeAndDrain(providerCtx, backend, freshPrompt, withPriorTaskUsage(execOpts, firstUsage), taskLog, task.ID, env.CodexHome, &msgSeq)
+		hookFailureMu.Lock()
+		retryHookErr := hookFailure
+		hookFailureMu.Unlock()
+		if retryHookErr != nil && ctx.Err() == nil {
+			reason, comment := taskfailure.ReasonCheckoutHookFailed.String(), retryHookErr.Error()
+			if retryResult.Status == "cleanup_unconfirmed" {
+				reason, comment = taskfailure.ReasonProcessCleanupUnconfirmed.String(), retryResult.Error+"; "+comment
+			}
+			return TaskResult{Status: "failed", Comment: comment, FailureReason: reason, WorkDir: env.WorkDir, EnvRoot: env.RootDir, Usage: taskUsageEntries(provider, mergeUsage(firstUsage, retryResult.Usage))}, nil
+		}
 		if retryErr != nil {
 			taskLog.Error("fresh session also failed to start; keeping the original poisoned result", "error", retryErr)
 		} else if retryResult.Status != "completed" && retryResult.SessionID == "" {
@@ -10694,8 +10745,18 @@ func (d *Daemon) runTask(ctx context.Context, task Task, provider string, slot i
 	// pass the very same check in Finalize.
 	if env.LocalWorktree != nil && result.Status == "completed" {
 		if problem := env.LocalWorktree.CheckDelivery(); problem != nil {
-			result, tools = d.repairWorktreeDelivery(ctx, backend, execOpts, result, tools, problem, env, taskLog, task.ID, &msgSeq)
+			result, tools = d.repairWorktreeDelivery(providerCtx, backend, execOpts, result, tools, problem, env, taskLog, task.ID, &msgSeq)
 		}
+	}
+	hookFailureMu.Lock()
+	finalHookErr := hookFailure
+	hookFailureMu.Unlock()
+	if finalHookErr != nil && ctx.Err() == nil {
+		reason, comment := taskfailure.ReasonCheckoutHookFailed.String(), finalHookErr.Error()
+		if result.Status == "cleanup_unconfirmed" {
+			reason, comment = taskfailure.ReasonProcessCleanupUnconfirmed.String(), result.Error+"; "+comment
+		}
+		return TaskResult{Status: "failed", Comment: comment, FailureReason: reason, WorkDir: env.WorkDir, EnvRoot: env.RootDir, Usage: taskUsageEntries(provider, result.Usage)}, nil
 	}
 	phaseRecorder.Mark(taskPhaseTurnCompleted)
 

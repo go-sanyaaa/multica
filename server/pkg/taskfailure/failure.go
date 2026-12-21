@@ -179,6 +179,7 @@ const (
 	// taskRunFailureReason in daemon/daemon.go; resume-safe, because no
 	// session was touched.
 	ReasonEnvironmentPrepareFailed Reason = "environment_prepare_failed"
+	ReasonCheckoutHookFailed       Reason = "checkout_hook_failed"
 
 	// ReasonLocalDirectoryMissing: the project links a local_directory to
 	// the daemon that claimed the task, and that directory no longer exists
@@ -325,6 +326,7 @@ var allReasons = []Reason{
 	ReasonSkillBundleUnavailable,
 	ReasonRuntimeCLITimeout,
 	ReasonEnvironmentPrepareFailed,
+	ReasonCheckoutHookFailed,
 	ReasonLocalDirectoryMissing,
 	ReasonInvalidTaskIdentity,
 	ReasonRuntimeAccessDenied,

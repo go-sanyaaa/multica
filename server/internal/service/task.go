@@ -5872,6 +5872,8 @@ func (s *TaskService) failTaskWithTransition(ctx context.Context, taskID pgtype.
 	var task db.AgentTaskQueue
 	var retried *db.AgentTaskQueue
 	var queuedChat []db.AgentTaskQueue
+	var hookBlockedIssue *db.Issue
+	var hookPreviousStatus string
 	if err := s.runInTx(ctx, func(qtx *db.Queries) error {
 		if err := lockChatSessionForTaskWrite(ctx, qtx, taskID); err != nil {
 			return err
@@ -5908,6 +5910,32 @@ func (s *TaskService) failTaskWithTransition(ctx context.Context, taskID pgtype.
 			}
 		}
 		task = t
+
+		if failureReason == taskfailure.ReasonCheckoutHookFailed.String() && t.IssueID.Valid {
+			issue, loadErr := qtx.GetIssue(ctx, t.IssueID)
+			if loadErr != nil {
+				return loadErr
+			}
+			if _, lockErr := qtx.LockIssueForWrite(ctx, db.LockIssueForWriteParams{ID: issue.ID, WorkspaceID: issue.WorkspaceID}); lockErr != nil {
+				return lockErr
+			}
+			issue, loadErr = qtx.GetIssue(ctx, t.IssueID)
+			if loadErr != nil {
+				return loadErr
+			}
+			category := issuestatus.Category(ctx, qtx, issue.WorkspaceID, issue.Status)
+			active, activeErr := qtx.HasActiveTaskForIssue(ctx, issue.ID)
+			if activeErr != nil {
+				return activeErr
+			}
+			if category != "done" && category != "closed" && !active && issue.Status != "blocked" {
+				updated, updateErr := qtx.UpdateIssueStatus(ctx, db.UpdateIssueStatusParams{ID: issue.ID, WorkspaceID: issue.WorkspaceID, Status: "blocked", SourceTaskID: t.ID})
+				if updateErr != nil {
+					return updateErr
+				}
+				hookPreviousStatus, hookBlockedIssue = issue.Status, &updated
+			}
+		}
 
 		// Keep resume-unsafe sessions on the task row for observability, but
 		// do not promote them to the chat-level resume pointer.
@@ -6144,6 +6172,9 @@ func (s *TaskService) failTaskWithTransition(ctx context.Context, taskID pgtype.
 	}
 
 	slog.Warn("task failed", "task_id", util.UUIDToString(task.ID), "issue_id", util.UUIDToString(task.IssueID), "error", errMsg, "failure_reason", failureReason)
+	if hookBlockedIssue != nil {
+		s.broadcastIssueUpdated(ctx, *hookBlockedIssue, hookPreviousStatus)
+	}
 	s.captureTaskFailed(ctx, task)
 	s.publishRequeuedChatTasks(ctx, queuedChat)
 

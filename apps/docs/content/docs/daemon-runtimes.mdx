@@ -252,6 +252,23 @@ The record directory can therefore still appear in `multica daemon disk-usage --
 
 ### Shared repository cache
 
+Repositories can register an optional Multica checkout hook by committing
+`.multica/hooks/after-checkout.sh` (Unix) or `after-checkout.ps1` (Windows).
+The handler runs from the new checkout root after Git and dependency preparation;
+ordinary reuse and in-place runs do not invoke it. It may generate
+`.multica/environments.toml`, but does not have to. No handler means a successful
+skip. A nonzero exit or timeout stops the run and blocks its related open issue
+when no other run is active. Retry the task after fixing the handler.
+
+Handlers must be idempotent, finish within two minutes (and the remaining checkout
+budget), and run only trusted code: they execute as the host user, not inside the
+agent sandbox. Basic system variables and `MULTICA_WORKSPACE_ID`,
+`MULTICA_AGENT_ID`, `MULTICA_AGENT_NAME`, `MULTICA_TASK_ID` are available; issue runs
+also receive `MULTICA_ISSUE_ID` and `MULTICA_ISSUE_IDENTIFIER`. Multica tokens and
+Git-auth overlays are not forwarded, `.env` is not loaded automatically, and
+authenticated Multica CLI access is not provided. Both server and daemon must
+support `checkout-hook-v1`; old daemons do not provide the hook guarantee.
+
 The daemon keeps one bare-repository cache per workspace repository, under `.repos/<workspace-id>/` in the workspaces root. Runs of the same workspace on this computer share it: each checkout creates a git worktree from the cache and only fetches new commits instead of cloning again. Codex runs on Linux and Windows are the exception and get a standalone clone with `.git` inside the work directory, because Codex's workspace-write sandbox leaves Git metadata outside the work directory read-only.
 
 New cache directory names use up to 16 ASCII characters from the repository name plus a 12-character hash, keeping long remote URLs from lengthening Git's metadata paths on Windows. During sync or checkout, an existing cache moves to the short name if no registered worktrees remain after pruning stale entries and the destination does not exist. Its contents are preserved without cloning again. Caches with registered worktrees keep their original paths so linked checkouts continue working. If migration fails, the daemon logs a warning and continues using the existing cache; a later attempt can retry.

@@ -991,6 +991,7 @@
       "skill_bundle_unavailable": "No se han podido descargar las skills del agente",
       "runtime_cli_timeout": "La CLI del runtime local agotó el tiempo",
       "environment_prepare_failed": "No se ha podido preparar el entorno de ejecución",
+      "checkout_hook_failed": "Error del hook de checkout",
       "runtime_access_denied": "Este agente no puede ejecutarse en su runtime privado, así que no pudo responder. Haz el runtime público, o reenlaza/copia el agente a un runtime que su propietario pueda usar.",
       "invalid_task_identity": "Discrepancia de identidad de la ejecución",
       "agent_error_provider_auth_or_access": "Falló la autenticación con el proveedor",

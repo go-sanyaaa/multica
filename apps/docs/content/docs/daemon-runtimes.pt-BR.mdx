@@ -247,6 +247,19 @@ Por isso, o diretório de registros ainda pode aparecer em `multica daemon disk-
 
 ### Cache compartilhado de repositórios
 
+O repositório pode registrar um hook Multica opcional em `.multica/hooks/after-checkout.sh`
+(Unix) ou `after-checkout.ps1` (Windows). Ele roda na raiz da nova cópia após a preparação
+do Git e das dependências; reutilização e execução in-place não o chamam. Pode gerar
+`.multica/environments.toml`. Ausência é um salto normal; erro ou timeout interrompe a
+execução e bloqueia a issue aberta se não houver outra execução ativa. O limite é de
+dois minutos dentro do orçamento restante. O autor garante a idempotência.
+
+Além das variáveis básicas do sistema, recebe `MULTICA_WORKSPACE_ID`, `MULTICA_AGENT_ID`,
+`MULTICA_AGENT_NAME`, `MULTICA_TASK_ID` e, quando há issue, `MULTICA_ISSUE_ID` e
+`MULTICA_ISSUE_IDENTIFIER`. Não recebe tokens Multica nem credenciais Git; `.env` não é
+carregado automaticamente. Server e daemon precisam suportar `checkout-hook-v1`.
+O código roda como o usuário do host, fora do sandbox do agente: use apenas hooks confiáveis.
+
 O daemon mantém um cache de repositório bare por repositório do espaço de trabalho, em `.repos/<workspace-id>/` dentro da raiz dos workspaces. Execuções do mesmo espaço de trabalho neste computador o compartilham: cada checkout cria um git worktree a partir do cache e busca apenas novos commits em vez de clonar tudo de novo. Execuções do Codex no Linux e no Windows são a exceção e recebem um clone independente com `.git` dentro do diretório de trabalho, porque o sandbox workspace-write do Codex deixa metadados Git fora do diretório de trabalho como somente leitura.
 
 Novos nomes de diretório de cache usam até 16 caracteres ASCII do nome do repositório mais um hash de 12 caracteres, evitando que URLs remotas longas alonguem os caminhos de metadados do Git no Windows. Durante sincronização ou checkout, um cache existente é movido para o nome curto caso não restem worktrees registrados após a remoção de entradas obsoletas e o destino não exista. Seu conteúdo é preservado sem clonar novamente. Caches com worktrees registrados mantêm seus caminhos originais para que checkouts vinculados continuem funcionando. Se a migração falhar, o daemon registra um aviso e continua usando o cache existente; uma tentativa posterior pode repetir o processo.

@@ -51,6 +51,42 @@ When these variables are unset, the GitHub defaults remain unchanged.
 
 ## Quick Start
 
+### Repository checkout hook
+
+A repository can register an optional Multica lifecycle handler by committing
+`.multica/hooks/after-checkout.sh` (Unix, `/bin/sh`) or
+`.multica/hooks/after-checkout.ps1` (Windows, PowerShell). This is not a Git hook;
+Multica does not change `core.hooksPath`. The handler runs from the checkout root
+after Git identity and dependency materialization are ready, before the checkout
+is returned to the agent. Local-directory worktree runs also invoke it after
+replaying the user's snapshot. In-place runs and ordinary reuse do not invoke it.
+
+The handler must be idempotent and finite. It can generate
+`.multica/environments.toml`; neither generating that file nor starting a service
+is mandatory. A missing handler is a successful skip. A handler for only another
+operating system is an error. The limit is two minutes within the operation's
+remaining budget; diagnostics retain a redacted tail of up to 64 KiB.
+
+The hook receives basic system variables and `MULTICA_WORKSPACE_ID`,
+`MULTICA_AGENT_ID`, `MULTICA_AGENT_NAME`, `MULTICA_TASK_ID`. Issue runs also receive
+`MULTICA_ISSUE_ID` and `MULTICA_ISSUE_IDENTIFIER`. The task ID identifies a run;
+the issue identifier is the human-readable issue key. Multica tokens, daemon
+credentials, Git authentication overlays and arbitrary inherited `MULTICA_*`
+variables are not forwarded. `.env` and shell profiles are not loaded
+automatically, and authenticated Multica CLI access is not provided.
+
+A nonzero exit or hook timeout fails the current run with `checkout_hook_failed`;
+the server blocks the related open issue when no other run owns its work.
+Closed issues are not reopened. Readiness receipts prevent a failed hook from
+being silently bypassed by another checkout request in the same run. A new task
+can retry unfinished preparation without deleting user changes.
+
+The server and daemon must support `checkout-hook-v1`. A new daemon refuses to
+execute a hook against a server that does not advertise this capability. Older
+daemons do not provide this lifecycle guarantee. Hooks run as the runtime's OS
+user, outside the provider sandbox: only use hooks from repositories you trust.
+Filtering environment variables is not a security sandbox.
+
 ```bash
 # Connect to Multica Cloud
 multica setup

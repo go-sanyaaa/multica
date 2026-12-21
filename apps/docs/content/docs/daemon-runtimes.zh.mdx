@@ -243,6 +243,17 @@ cd ~/.multica/cursor-mcp-auth/<agent-id>/user-login/workdir && CURSOR_DATA_DIR=~
 
 ### 共享的仓库缓存
 
+仓库可通过 `.multica/hooks/after-checkout.sh`（Unix）或 `after-checkout.ps1`（Windows）
+注册可选的 Multica 生命周期钩子。它在新工作副本完成 Git 和依赖准备后，从副本根目录执行；
+普通复用和原地执行不会调用它。钩子可以生成 `.multica/environments.toml`，但不强制。
+没有处理器时正常跳过；失败或超时会终止本次运行，并在没有其他活跃运行时阻塞关联的未关闭任务。
+时间限制为剩余操作预算内最多两分钟，幂等性由作者保证。
+
+除基本系统变量外，还传入 `MULTICA_WORKSPACE_ID`、`MULTICA_AGENT_ID`、`MULTICA_AGENT_NAME`、
+`MULTICA_TASK_ID`，关联任务时另有 `MULTICA_ISSUE_ID` 和 `MULTICA_ISSUE_IDENTIFIER`。
+不传递 Multica 令牌和 Git 认证信息，也不自动加载 `.env`。服务器和 daemon 都必须支持
+`checkout-hook-v1`。代码以主机用户身份在智能体沙箱外执行，只应使用可信仓库中的钩子。
+
 守护进程为每个工作区的仓库保留一份裸仓库缓存，位置在工作目录根目录下的 `.repos/<工作区 ID>/`。这台电脑上同一工作区的运行共用这份缓存：每次检出从缓存创建 git worktree，只拉取新提交，不重新克隆。Linux 和 Windows 上的 Codex 运行例外，会从缓存得到一份 `.git` 在工作目录内的独立克隆，因为在 Codex 的 workspace-write 沙箱下，工作目录外的 Git 元数据是只读的。
 
 新缓存目录名采用仓库名中最多 16 个 ASCII 字符加 12 位哈希，避免长远端地址拉长 Windows 上的 Git 元数据路径。同步或检出时，已有缓存若在清理失效记录后没有已注册的 worktree，且目标目录不存在，就会迁移到短名称，保留全部内容，无需重新克隆。仍有 worktree 注册的缓存保留原路径，确保关联检出继续可用。迁移失败时，守护进程会记录警告并继续使用已有缓存，后续操作可重试迁移。

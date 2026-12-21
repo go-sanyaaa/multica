@@ -950,6 +950,9 @@ func setFetchRefspecContext(ctx context.Context, barePath, refspec string) error
 
 // WorktreeParams holds inputs for creating a worktree from a cached bare clone.
 type WorktreeParams struct {
+	// BeforeCreate records pending lifecycle state before Git can leave a new
+	// working tree behind. It must not execute repository code under the lock.
+	BeforeCreate        func(string) error
 	WorkspaceID         string // workspace that owns the repo
 	RepoURL             string // remote URL to look up in the cache
 	WorkDir             string // parent directory for the worktree (e.g. task workdir)
@@ -990,6 +993,9 @@ type WorktreeParams struct {
 
 // WorktreeResult describes a successfully created worktree.
 type WorktreeResult struct {
+	// Created distinguishes a new/recreated checkout from an existing checkout
+	// whose branch was merely updated. It is internal lifecycle metadata.
+	Created    bool   `json:"-"`
 	Path       string `json:"path"`        // absolute path to the worktree
 	BranchName string `json:"branch_name"` // branch checked out; empty for a kept checkout on a detached HEAD
 	// Kept is set when an existing checkout was left exactly as it was — not
@@ -1124,6 +1130,25 @@ func (c *Cache) CreateWorktreeContext(ctx context.Context, params WorktreeParams
 	if baseRef == "" {
 		return nil, fmt.Errorf("cannot resolve default branch for %s: bare cache at %s has no usable refs (origin/* is empty or ambiguous and bare HEAD has no match). The cache may be corrupted; delete it and retry", params.RepoURL, barePath)
 	}
+	// Root files in a cone-mode checkout do not include lifecycle handlers.
+	// Expand only repositories that actually declare the hook directory.
+	if len(sparsePaths) > 0 {
+		out, treeErr := runGitOutputContext(ctx, "-C", barePath, "ls-tree", "--name-only", baseRef, ".multica/hooks")
+		if treeErr != nil {
+			return nil, treeErr
+		}
+		if strings.TrimSpace(string(out)) != "" {
+			found := false
+			for _, path := range sparsePaths {
+				if path == ".multica" || path == ".multica/hooks" {
+					found = true
+				}
+			}
+			if !found {
+				sparsePaths = append(sparsePaths, ".multica/hooks")
+			}
+		}
+	}
 
 	// Build branch name: agent/{sanitized-name}/{task-id}
 	branchName := fmt.Sprintf("agent/%s/%s", sanitizeName(params.AgentName), taskKey(params.TaskID))
@@ -1180,6 +1205,7 @@ func (c *Cache) CreateWorktreeContext(ctx context.Context, params WorktreeParams
 			baseRef,
 			params.Fresh,
 			sparsePaths,
+			params.BeforeCreate,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("create isolated checkout: %w", err)
@@ -1208,6 +1234,11 @@ func (c *Cache) CreateWorktreeContext(ctx context.Context, params WorktreeParams
 	// If worktree already exists (reused environment from a prior task),
 	// reuse it instead of creating a new one.
 	if isGitWorktree(worktreePath) {
+		if params.Fresh && params.BeforeCreate != nil {
+			if err := params.BeforeCreate(worktreePath); err != nil {
+				return nil, err
+			}
+		}
 		result, err := updateExistingCheckoutContext(ctx, barePath, worktreePath, branchName, baseRef, params.Fresh, sparsePaths)
 		if err != nil {
 			return nil, fmt.Errorf("update existing worktree: %w", err)
@@ -1238,6 +1269,11 @@ func (c *Cache) CreateWorktreeContext(ctx context.Context, params WorktreeParams
 
 	// Create a new worktree. createWorktreeWithSparseContext may rename the branch to avoid
 	// collisions with stale per-task refs left over from previous runs.
+	if params.BeforeCreate != nil {
+		if err := params.BeforeCreate(worktreePath); err != nil {
+			return nil, err
+		}
+	}
 	actualBranch, err := createWorktreeWithSparseContext(ctx, barePath, worktreePath, branchName, baseRef, sparsePaths)
 	if err != nil {
 		return nil, fmt.Errorf("create worktree: %w", err)
@@ -1271,6 +1307,7 @@ func (c *Cache) CreateWorktreeContext(ctx context.Context, params WorktreeParams
 	)
 
 	return &WorktreeResult{
+		Created:     true,
 		Path:        worktreePath,
 		BranchName:  actualBranch,
 		FetchError:  fetchErr,
@@ -1361,7 +1398,13 @@ func (c *Cache) createOrUpdateIsolatedCheckoutContext(ctx context.Context, bareP
 	return c.createOrUpdateIsolatedCheckoutWithSparseContext(ctx, barePath, repoURL, checkoutPath, branchName, baseRef, fresh, nil)
 }
 
-func (c *Cache) createOrUpdateIsolatedCheckoutWithSparseContext(ctx context.Context, barePath, repoURL, checkoutPath, branchName, baseRef string, fresh bool, sparsePaths []string) (*WorktreeResult, error) {
+func (c *Cache) createOrUpdateIsolatedCheckoutWithSparseContext(ctx context.Context, barePath, repoURL, checkoutPath, branchName, baseRef string, fresh bool, sparsePaths []string, beforeCreate ...func(string) error) (*WorktreeResult, error) {
+	markPending := func() error {
+		if len(beforeCreate) > 0 && beforeCreate[0] != nil {
+			return beforeCreate[0](checkoutPath)
+		}
+		return nil
+	}
 	baseCommit, err := resolveCommitContext(ctx, barePath, baseRef)
 	if err != nil {
 		return nil, err
@@ -1386,6 +1429,11 @@ func (c *Cache) createOrUpdateIsolatedCheckoutWithSparseContext(ctx context.Cont
 		// checkout still gets them, and they decide which commits are unpushed.
 		if err := syncIsolatedCheckoutRefsContext(ctx, barePath, checkoutPath, baseRef); err != nil {
 			return nil, err
+		}
+		if fresh {
+			if err := markPending(); err != nil {
+				return nil, err
+			}
 		}
 		result, err := updateExistingCheckoutContext(ctx, "", checkoutPath, branchName, baseCommit, fresh, sparsePaths)
 		if err != nil || result.Kept != "" {
@@ -1424,6 +1472,9 @@ func (c *Cache) createOrUpdateIsolatedCheckoutWithSparseContext(ctx context.Cont
 		if state.BranchName != "" && state.UnpushedCommits > 0 {
 			carryBranch = state.BranchName
 		}
+		if err := markPending(); err != nil {
+			return nil, err
+		}
 		if err := removeLinkedWorktreeContext(ctx, barePath, checkoutPath); err != nil {
 			return nil, err
 		}
@@ -1434,11 +1485,14 @@ func (c *Cache) createOrUpdateIsolatedCheckoutWithSparseContext(ctx context.Cont
 		return nil, fmt.Errorf("stat checkout path: %w", err)
 	}
 
+	if err := markPending(); err != nil {
+		return nil, err
+	}
 	actualBranch, err := createIsolatedCheckoutContext(ctx, barePath, repoURL, checkoutPath, branchName, baseRef, baseCommit, carryBranch, sparsePaths)
 	if err != nil {
 		return nil, err
 	}
-	return &WorktreeResult{Path: checkoutPath, BranchName: actualBranch, SparsePaths: sparsePaths}, nil
+	return &WorktreeResult{Created: true, Path: checkoutPath, BranchName: actualBranch, SparsePaths: sparsePaths}, nil
 }
 
 // CheckoutBelongsTo reports whether path holds a Multica checkout of the
@@ -2056,7 +2110,7 @@ func updateExistingCheckoutContext(ctx context.Context, barePath, path, branchNa
 	if err != nil {
 		return nil, err
 	}
-	return &WorktreeResult{Path: path, BranchName: actualBranch, SparsePaths: sparsePaths}, nil
+	return &WorktreeResult{Created: fresh, Path: path, BranchName: actualBranch, SparsePaths: sparsePaths}, nil
 }
 
 // keepReason says why an existing checkout must be left as it is, or returns
