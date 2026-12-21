@@ -6,7 +6,7 @@ vi.mock("electron", () => ({
 }));
 
 import { shell } from "electron";
-import { isSafeExternalHttpUrl, openExternalSafely } from "./external-url";
+import { isSafeExternalHttpUrl, openExternalSafely, openRemoteEditorSafely } from "./external-url";
 
 describe("isSafeExternalHttpUrl", () => {
   it("allows http and https URLs", () => {
@@ -69,6 +69,24 @@ describe("openExternalSafely", () => {
     openExternalSafely("file:///etc/passwd");
     openExternalSafely("javascript:alert(1)");
     openExternalSafely("not a url");
+    expect(shell.openExternal).not.toHaveBeenCalled();
+  });
+});
+
+describe("openRemoteEditorSafely", () => {
+  beforeEach(() => vi.mocked(shell.openExternal).mockClear());
+
+  it.each([
+    "vscode://vscode-remote/ssh-remote+dev/work/project",
+    "zed://ssh/dev/work/project",
+  ])("opens a validated remote folder: %s", async (url) => {
+    await openRemoteEditorSafely(url);
+    expect(shell.openExternal).toHaveBeenCalledWith(url);
+    expect(isSafeExternalHttpUrl(url)).toBe(false);
+  });
+
+  it.each(["vscode://file/work", "zed://ssh/-option/work", "https://example.com", "zed://ssh/dev/work?command=run"])("rejects %s", async (url) => {
+    await expect(openRemoteEditorSafely(url)).rejects.toThrow("Invalid remote editor URL");
     expect(shell.openExternal).not.toHaveBeenCalled();
   });
 });

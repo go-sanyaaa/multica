@@ -7,6 +7,7 @@ export const AgentRuntimeSchema = z.object({
   daemon_id: z.string().nullable().catch(null),
   name: z.string().catch(""),
   custom_name: z.string().nullable().catch(null),
+  editor_ssh_address: z.string().nullable().catch(null),
   runtime_mode: z.enum(["local", "cloud"]).catch("local"),
   provider: z.string().catch(""),
   launch_header: z.string().catch(""),

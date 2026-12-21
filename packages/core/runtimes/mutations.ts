@@ -89,6 +89,7 @@ export function useUpdateRuntime(wsId: string) {
         shared_with?: string[];
         // Empty string clears the custom name; omit to leave unchanged.
         custom_name?: string;
+        editor_ssh_address?: string;
         apply_to_machine?: boolean;
         // null removes the runtime-wide concurrency cap; omit to leave unchanged.
         max_concurrent_tasks?: number | null;

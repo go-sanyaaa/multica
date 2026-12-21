@@ -1176,6 +1176,10 @@
     "updated_ago": "更新於 {{time}}"
   },
   "actions": {
+    "open_in": "開啟方式",
+    "open_remote_editor": "在 {{editor}} 中開啟（SSH）",
+    "configure_remote_editor": "請先在此次執行的執行環境頁面設定編輯器 SSH 別名。",
+    "remote_editor_failed": "無法開啟編輯器。請確認已安裝編輯器並更新 Multica Desktop。",
     "rename_issue": "重新命名任務",
     "status": "狀態",
     "priority": "優先順序",

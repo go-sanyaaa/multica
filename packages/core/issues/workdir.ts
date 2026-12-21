@@ -9,9 +9,11 @@ type WorkdirTask = Pick<
   | "relative_work_dir"
   | "status"
   | "work_dir"
+  | "runtime_id"
 >;
 
 export interface WorkdirCopyTarget {
+  runtimeId?: string;
   path: string;
   relativePath?: string;
   branchName?: string;
@@ -50,6 +52,7 @@ export function resolveWorkdirCopyTarget(
   const durablePath = latestTask.durable_work_dir?.trim();
   if (terminalStatuses.has(latestTask.status) && durablePath) {
     return {
+      runtimeId: latestTask.runtime_id,
       path: durablePath,
       relativePath: latestTask.relative_durable_work_dir?.trim() || undefined,
       branchName: latestTask.branch_name?.trim() || undefined,
@@ -60,6 +63,7 @@ export function resolveWorkdirCopyTarget(
   const workDir = latestTask.work_dir?.trim();
   if (!workDir) return undefined;
   return {
+    runtimeId: latestTask.runtime_id,
     path: workDir,
     relativePath: latestTask.relative_work_dir?.trim() || undefined,
     branchName: latestTask.branch_name?.trim() || undefined,

@@ -1176,6 +1176,10 @@
     "updated_ago": "{{time}} に更新"
   },
   "actions": {
+    "open_in": "次で開く",
+    "open_remote_editor": "{{editor}}で開く（SSH）",
+    "configure_remote_editor": "まず、この実行のランタイムページでエディターのSSHエイリアスを設定してください。",
+    "remote_editor_failed": "エディターを開けませんでした。インストールとMultica Desktopの更新を確認してください。",
     "rename_issue": "タスク名を変更",
     "status": "ステータス",
     "priority": "優先度",

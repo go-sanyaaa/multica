@@ -8,6 +8,10 @@ import enCommon from "../../../locales/en/common.json";
 import enInbox from "../../../locales/en/inbox.json";
 import enIssues from "../../../locales/en/issues.json";
 import { useAssigneePicksStore } from "@multica/core/issues/stores/assignee-picks-store";
+import { runtimeEditorScope, useRuntimeEditorStore } from "@multica/core/runtimes";
+
+const openRemoteEditorMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock("../../../platform/open-remote-editor", () => ({ openRemoteEditor: openRemoteEditorMock }));
 
 const TEST_RESOURCES = { en: { common: enCommon, inbox: enInbox, issues: enIssues } };
 
@@ -135,6 +139,7 @@ vi.mock("sonner", () => ({
 
 const { apiMocks, copyTextMock, copyTextAndHtmlMock } = vi.hoisted(() => ({
   apiMocks: {
+    listRuntimes: vi.fn().mockResolvedValue([]),
     listTasksByIssue: vi.fn(),
     listIssueWorkflows: vi.fn(),
     listProjects: vi.fn(),
@@ -273,7 +278,7 @@ describe("IssueActionsDropdown", () => {
     expect(screen.getByText("Assignee")).toBeInTheDocument();
     expect(screen.getByText("Due date")).toBeInTheDocument();
     expect(screen.getByText("Rename issue")).toBeInTheDocument();
-    expect(screen.getByText("Open in new tab")).toBeInTheDocument();
+    expect(screen.getByText("Open in")).toBeInTheDocument();
     expect(screen.getByText("Copy link")).toBeInTheDocument();
     expect(screen.getByText("Copy link with title")).toBeInTheDocument();
     expect(screen.getByText("Create sub-issue")).toBeInTheDocument();
@@ -429,7 +434,7 @@ describe("IssueActionsDropdown", () => {
     await screen.findByText("Copy link");
 
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent?.trim())).toEqual([
-      "Open in new tab",
+      "Open in",
       "Pin to sidebar",
       "Snooze",
       "Copy link",
@@ -535,6 +540,37 @@ describe("IssueActionsDropdown", () => {
     });
   });
 
+  it.each(["VS Code", "Zed"])("opens the latest run's runtime directory in %s", async (editor) => {
+    useRuntimeEditorStore.setState({ aliases: {
+      [runtimeEditorScope("user-1", "ws-1", "old-runtime")]: "wrong-box",
+      [runtimeEditorScope("user-1", "ws-1", "run-runtime")]: "dev-container",
+    } });
+    listTasksByIssueMock.mockResolvedValue([
+      { runtime_id: "old-runtime", status: "completed", created_at: "2026-08-17T10:00:00Z", work_dir: "/old" },
+      { runtime_id: "run-runtime", status: "running", created_at: "2026-08-18T10:00:00Z", work_dir: "/work/my project" },
+    ]);
+    render(wrap(<IssueActionsDropdown issue={mockIssue} trigger={<button data-testid="trigger">Menu</button>} />));
+    fireEvent.click(screen.getByTestId("trigger"));
+    fireEvent.click(await screen.findByText("Open in"));
+    await waitFor(() => expect(screen.getByText(editor).closest('[role="menuitem"]')).not.toHaveAttribute("aria-disabled", "true"));
+    fireEvent.click(screen.getByText(editor));
+    expect(openRemoteEditorMock).toHaveBeenCalledWith(editor === "Zed"
+      ? "zed://ssh/dev-container/work/my%20project"
+      : "vscode://vscode-remote/ssh-remote+dev-container/work/my%20project");
+  });
+
+  it("falls back to the run runtime's shared SSH address", async () => {
+    useRuntimeEditorStore.setState({ aliases: {} });
+    apiMocks.listRuntimes.mockResolvedValue([{ id: "run-runtime", editor_ssh_address: "shared-host" }]);
+    listTasksByIssueMock.mockResolvedValue([{ runtime_id: "run-runtime", status: "running", created_at: "2026-08-18T10:00:00Z", work_dir: "/work/project" }]);
+    render(wrap(<IssueActionsDropdown issue={mockIssue} trigger={<button data-testid="trigger">Menu</button>} />));
+    fireEvent.click(screen.getByTestId("trigger"));
+    fireEvent.click(await screen.findByText("Open in"));
+    await waitFor(() => expect(screen.getByText("Zed").closest('[role="menuitem"]')).not.toHaveAttribute("aria-disabled", "true"));
+    fireEvent.click(screen.getByText("Zed"));
+    expect(openRemoteEditorMock).toHaveBeenCalledWith("zed://ssh/shared-host/work/project");
+  });
+
   it("keeps a live task on its actual workdir", async () => {
     listTasksByIssueMock.mockResolvedValue([
       {
@@ -577,6 +613,7 @@ describe("Open in new tab", () => {
       ),
     );
     fireEvent.click(screen.getByTestId("trigger"));
+    fireEvent.click(await screen.findByText("Open in"));
     fireEvent.click(await screen.findByText("Open in new tab"));
   }
 
@@ -625,7 +662,7 @@ describe("Open in Desktop", () => {
   async function openMenu() {
     render(wrap(<IssueActionsDropdown issue={mockIssue} trigger={<button data-testid="trigger">Menu</button>} />));
     fireEvent.click(screen.getByTestId("trigger"));
-    await screen.findByText("Open in new tab");
+    await screen.findByText("Open in");
   }
 
   it("appears directly below Open in new tab on web and hands off the current comment", async () => {
@@ -634,7 +671,8 @@ describe("Open in Desktop", () => {
     navState.hash = "#comment-c1";
     await openMenu();
     const labels = screen.getAllByRole("menuitem").map((item) => item.textContent);
-    expect(labels[labels.indexOf("Open in new tab") + 1]).toBe("Open in Desktop");
+    expect(labels).toContain("Open in");
+    fireEvent.click(screen.getByText("Open in"));
     fireEvent.click(screen.getByText("Open in Desktop"));
     expect(openInDesktopMock).toHaveBeenCalledWith("/test/issues/TES-1#comment-c1");
   });
@@ -644,6 +682,7 @@ describe("Open in Desktop", () => {
     navState.pathname = "/test/issues/TES-99";
     navState.hash = "#comment-other";
     await openMenu();
+    fireEvent.click(screen.getByText("Open in"));
     fireEvent.click(screen.getByText("Open in Desktop"));
     expect(openInDesktopMock).toHaveBeenCalledWith("/test/issues/TES-1");
   });
@@ -672,7 +711,7 @@ describe("IssueActionsContextMenu", () => {
     // The right-click surface is what list rows, board cards, gantt bars and
     // sub-issue rows all share, so this one assertion covers them together.
     expect(screen.getByText("Rename issue")).toBeInTheDocument();
-    expect(screen.getByText("Open in new tab")).toBeInTheDocument();
+    expect(screen.getByText("Open in")).toBeInTheDocument();
     expect(screen.getByText("Delete issue")).toBeInTheDocument();
   });
 
@@ -873,7 +912,7 @@ describe("Sidebar variant (MUL-8425)", () => {
       "StatusTodo",
       "PriorityMedium",
       "AssigneeTest User",
-      "Open in new tab",
+      "Open in",
       "Pin to sidebar",
       "Snooze",
       "Mark as unread",

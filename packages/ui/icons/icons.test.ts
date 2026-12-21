@@ -7,6 +7,14 @@ import { OUTPUTS, exportNames } from "./drawings/generate.mjs";
 import * as icons from "./index";
 
 describe("@multica/ui/icons", () => {
+  it.each(["Zed", "VSCode"] as const)("%s keeps a filled, theme-aware brand silhouette", (name) => {
+    const markup = renderToStaticMarkup(createElement(icons[name]));
+    expect(markup).toContain('fill="currentColor"');
+    expect(markup).toContain('stroke="none"');
+    expect(markup).toContain('fill-rule="evenodd"');
+    expect(markup).toContain('transform="translate(2.5 2.5) scale(');
+    expect(markup).not.toMatch(/<(mask|filter|linearGradient)\b|url\(#/);
+  });
   it.each(Object.entries(OUTPUTS))("%s matches drawings/drawings.mjs", (file, render) => {
     expect(readFileSync(join(__dirname, file), "utf8"), "run pnpm --filter @multica/ui icons").toBe(render());
   });

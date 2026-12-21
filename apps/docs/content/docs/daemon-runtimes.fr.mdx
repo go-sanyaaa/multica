@@ -4,6 +4,36 @@ description: Comment Multica connecte les ordinateurs, détecte les outils de co
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
+
+## Ouvrir le répertoire d’une tâche dans un éditeur distant
+
+Les réglages SSH se trouvent dans les propriétés de la machine, pour tous ses
+outils. `MULTICA_EDITOR_SSH_ADDRESS=user@host:2222` configure le daemon au démarrage.
+Une valeur non vide est réappliquée à l’enregistrement ; une variable absente
+préserve le réglage de l’interface. L’alias personnel reste prioritaire.
+
+Le propriétaire du runtime ou un administrateur peut définir une adresse SSH
+partagée : `host`, `user@host`, `host:port` ou `user@host:port`. Utilisateur et
+port sont facultatifs. L’adresse est stockée sur le serveur et visible uniquement
+aux utilisateurs du runtime ; l’alias personnel est prioritaire. Le menu
+« Ouvrir dans » regroupe Zed, VS Code et Desktop lorsque disponible.
+
+Sur la page du runtime, renseignez **Alias SSH de l’éditeur** avec un alias
+`Host` de votre `~/.ssh/config`, par exemple `dev-container`. Il doit se
+connecter directement au conteneur contenant le répertoire, pas seulement à
+l’hôte Docker. Configurez utilisateur, port, clés et relais dans SSH ; Multica
+ne crée pas l’accès et ne stocke pas les identifiants.
+
+Dans le menu de l’issue, choisissez **Ouvrir dans VS Code (SSH)** ou **Ouvrir
+dans Zed (SSH)**. Le runtime et le chemin viennent de la dernière exécution
+ayant un répertoire, pas du runtime actuel de l’agent. Après suppression d’un
+worktree temporaire, le répertoire durable signalé par le daemon est utilisé ;
+vérifiez la branche avant de le modifier.
+
+Installez VS Code avec Remote - SSH ou Zed et autorisez l’ouverture du lien.
+Desktop nécessite une version compatible. L’alias reste sur cet appareil,
+par compte, espace de travail et runtime ; il n’est ni partagé ni synchronisé.
+Effacez-le pour supprimer la configuration.
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { RuntimeOfflineDemo } from "@/components/demos/runtime-offline-demo";
 

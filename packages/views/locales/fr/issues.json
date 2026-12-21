@@ -1235,6 +1235,10 @@
     "updated_ago": "Mis à jour {{time}}"
   },
   "actions": {
+    "open_in": "Ouvrir dans",
+    "open_remote_editor": "Ouvrir dans {{editor}} (SSH)",
+    "configure_remote_editor": "Configurez d’abord l’alias SSH de l’éditeur sur la page de l’environnement de cette exécution.",
+    "remote_editor_failed": "Impossible d’ouvrir l’éditeur. Vérifiez son installation et mettez Multica Desktop à jour.",
     "rename_issue": "Renommer la tâche",
     "status": "Statut",
     "priority": "Priorité",

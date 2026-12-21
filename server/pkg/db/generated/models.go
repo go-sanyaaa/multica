@@ -135,6 +135,7 @@ type AgentRuntime struct {
 	CustomName         pgtype.Text        `json:"custom_name"`
 	SharedWith         []pgtype.UUID      `json:"shared_with"`
 	MaxConcurrentTasks pgtype.Int4        `json:"max_concurrent_tasks"`
+	EditorSshAddress   pgtype.Text        `json:"editor_ssh_address"`
 }
 
 type AgentSkill struct {

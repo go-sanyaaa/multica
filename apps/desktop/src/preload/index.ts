@@ -265,6 +265,7 @@ const desktopAPI = {
   },
   /** Open a URL in the default browser */
   openExternal: (url: string) => ipcRenderer.invoke("shell:openExternal", url),
+  openRemoteEditor: (url: string) => ipcRenderer.invoke("shell:openRemoteEditor", url),
   /** Initiate browser-based Desktop sign-in with a main-owned one-time nonce. */
   startBrowserLogin: (): Promise<
     { ok: true } | { ok: false; reason: "no_runtime_config" }

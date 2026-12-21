@@ -220,6 +220,21 @@ SET visibility = @visibility, shared_with = @shared_with::uuid[], updated_at = n
 WHERE id = @id
 RETURNING *;
 
+-- name: UpdateAgentRuntimeEditorSSHAddress :one
+UPDATE agent_runtime
+SET editor_ssh_address = @editor_ssh_address, updated_at = now()
+WHERE id = @id
+RETURNING *;
+
+-- name: UpdateMachineEditorSSHAddress :many
+-- A machine setting spans its provider rows, but never another owner's rows.
+UPDATE agent_runtime
+SET editor_ssh_address = @editor_ssh_address, updated_at = now()
+WHERE workspace_id = @workspace_id
+  AND (id = @id OR (daemon_id = @daemon_id AND @daemon_id::text IS NOT NULL))
+  AND owner_id IS NOT DISTINCT FROM @owner_id::uuid
+RETURNING *;
+
 -- name: UpdateAgentRuntimeCustomName :one
 -- Sets or clears a runtime's user-facing custom name (MUL-4217). custom_name
 -- overrides the daemon-proposed `name` for display; passing NULL reverts to
